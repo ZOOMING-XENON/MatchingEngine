@@ -24,3 +24,51 @@ Price find_best(ORDER_BOOK& book){
     result = book.price_level[0]->price;
     return result;
 }
+bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book){
+    assert(order.direction==book.direction);
+    Price p = order.price;
+    ORDER_BOOK::const_itorator it = book.price_level.begin();
+    if(order.direction==DIRECTION::Ask){
+        // 查找bid中比p价格高的总数
+        Quantity sum = Quantity(0);
+        for(;it!=book.price_level.end();it++){
+            PRICE_LEVEL* level = *it;
+            if(level->price<p){
+                break;
+            }else{
+                //统计符合要求的这一层的总数量
+                Quantity level_sum = 0;
+                for(ORDER* o: level->order_list){
+                    level_sum+=o->quantity;
+                }
+                sum+=level_sum;
+            }
+            // 剪枝
+            if(sum>order.quantity) return true;
+        }
+        return sum>order.quantity;
+    }else if(order.direction==DIRECTION::Bid){
+        // 查找ask中比p价格低的总数
+        Quantity sum = Quantity(0);
+        for(;it!=book.price_level.end();it++){
+            PRICE_LEVEL* level = *it;
+            if(level->price>p){
+                break;
+            }else{
+                //统计符合要求的这一层的总数量
+                Quantity level_sum = 0;
+                for(ORDER* o: level->order_list){
+                    level_sum+=o->quantity;
+                }
+                sum+=level_sum;
+            }
+            // 剪枝
+            if(sum>order.quantity) return true;
+        }
+        return sum>order.quantity;
+    }else{
+        std::cerr<<"error in _calculate_and_judge_tradable_quantity"<<std::endl;
+        std::exit(EXIT_FAILURE);
+    }
+    return false;
+}

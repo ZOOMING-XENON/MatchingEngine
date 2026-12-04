@@ -7,8 +7,10 @@
 using Price = std::int64_t;
 using Quantity = std::int64_t;
 enum class DIRECTION{Ask,Bid};
+enum class TYPE{GTC,IOC,FOK};
 struct ORDER{
     std::string order_id;
+    TYPE type=TYPE::GTC;
     Price price;
     Quantity quantity;
     DIRECTION direction = DIRECTION::Ask;
@@ -21,4 +23,6 @@ struct PRICE_LEVEL{
 struct ORDER_BOOK{
     DIRECTION direction = DIRECTION::Ask;
     std::vector<PRICE_LEVEL*> price_level;
+    using const_itorator = std::vector<PRICE_LEVEL*>::const_iterator;
+    using itorator = std::vector<PRICE_LEVEL*>::iterator;
 };
