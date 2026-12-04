@@ -15,3 +15,4 @@ Price find_best(ORDER_BOOK& book);
  * 在submit中用于统计FOK的order对手数量是否足够，若不足提前熔断
  */
 bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book);
+void print_trade(ORDER pos_side, ORDER neg_side, Quantity q);

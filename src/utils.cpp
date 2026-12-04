@@ -1,13 +1,19 @@
 #include "utils.h"
 void print_book(ORDER_BOOK book){
+    std::string book_type = book.direction == DIRECTION::Ask?"Ask":"Bid";
+
+    std::cout<<std::string(16,'=')<<"begin "<<book_type<<std::string(16,'=')<<std::endl;
     for(PRICE_LEVEL* p :book.price_level){
-        std::cout<<"Level Price is:"<<p->price<<std::endl;
+        std::cout<<"|Level:"<<p->price<<"|"<<std::endl;
+        std::cout<<"|order_id "<<"type "<<"price "<<"quantity "<<"direction|"<<std::endl;
         for(ORDER* o:p->order_list){
             std::string direction_string = o->direction==DIRECTION::Ask? "Ask":"Bid";
-            std::cout<<o->order_id<<" "<<o->price<<" "<<o->quantity<<" "<<direction_string<<std::endl;
+            std::string type_string = o->type==TYPE::FOK?"FOK":o->type==TYPE::GTC?"GTC":"IOC";
+            std::cout<<"|"<<o->order_id<<"        "<<type_string<<"  "<<o->price<<" "<<o->quantity<<"       "<<direction_string<<std::endl;
         }
-        std::cout<<std::string(30,'-')<<std::endl;
+        //std::cout<<std::string(30,'-')<<std::endl;
     }
+    std::cout<<std::string(19,'=')<<"end"<<std::string(19,'=')<<std::endl;
 }
 bool cmp_decending(PRICE_LEVEL* a, PRICE_LEVEL* b){
     return a->price>b->price;
@@ -72,3 +78,18 @@ bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book){
     }
     return false;
 }
+
+void print_trade(ORDER pos_side, ORDER neg_side, Quantity q){
+    Price p = neg_side.price;//经典撮合机制中，成交价格一般是被动方挂单价格
+    std::string pos_side_type = pos_side.type == TYPE::FOK?"FOK":pos_side.type==TYPE::GTC?"GTC":"IOC";
+    if(pos_side.direction==DIRECTION::Bid){//order是买单
+        std::cout<<"[successful trade]:"<<"|"<<pos_side.order_id<<"("<<pos_side_type<<")"<<"|"<<" buy "<<q<<" shares from"<<"|"<<neg_side.order_id<<"|"<<" at "<<p/100<<" RMB"<<std::endl;
+    }else if(pos_side.direction==DIRECTION::Ask){
+        std::cout<<"[successful trade]:"<<"|"<<pos_side.order_id<<"("<<pos_side_type<<")"<<"|"<<" sell "<<q<<" shares to"<<"|"<<neg_side.order_id<<"|"<<" at "<<p/100<<" RMB"<<std::endl; 
+    }else{
+        std::cerr<<"error occurs in print_trade"<<std::endl;
+        std::exit(EXIT_FAILURE);
+    }
+    return ;
+}
+

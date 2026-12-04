@@ -35,6 +35,22 @@ int main(){
     std::cout<<std::string(15,'-')<<"Ask Map"<<std::string(15,'-')<<std::endl;
     print_book(Ask);
 
+    std::cout<<std::string(15,'#')<<"Test2"<<std::string(15,'#')<<std::endl;
+    new_ask.type=TYPE::FOK;
+    new_ask.order_id="15";
+    new_ask.direction=DIRECTION::Ask;
+    new_ask.price=Price(10001);
+    new_ask.quantity = Quantity(10);
+    submit(new_ask,Ask,Bid);
+    std::cout<<std::endl;
+    std::cout<<"after submit"<<std::endl<<std::endl;
+
+    print_book(Bid);
+    std::cout<<std::endl;
+    std::cout<<"check the following result:"<<std::endl;
+    std::cout<<std::string(15,'-')<<"Ask Map"<<std::string(15,'-')<<std::endl;
+    print_book(Ask);
+
     return 0;
 
    
