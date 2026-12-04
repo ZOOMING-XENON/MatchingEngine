@@ -39,11 +39,9 @@ int main(){
     std::cout<<std::endl;
     std::cout<<"after submit"<<std::endl;
     std::cout<<std::endl;
+    std::cout<<"[check] now it should be empty for both book"<<std::endl;
     print_book(Bid);
-
-    std::cout<<"now it should be empty for both book"<<std::endl;
     print_book(Ask);
-    print_book(Bid);
 
      
     //1买99.00 200股
@@ -51,24 +49,36 @@ int main(){
     new_ask.direction=DIRECTION::Bid;
     new_ask.price=Price(9900);
     new_ask.quantity = Quantity(200);
+    new_ask.type = TYPE::GTC;
     submit(new_ask,Ask,Bid);
+    std::cout<<"[check] step 1"<<std::endl;
+    print_book(Bid);
+    print_book(Ask);
 
     //2买99.00 200股
     new_ask.order_id="15";
     new_ask.direction=DIRECTION::Bid;
     new_ask.price=Price(9900);
     new_ask.quantity = Quantity(200);
+    new_ask.type = TYPE::GTC;
     submit(new_ask,Ask,Bid);
+    std::cout<<"[check] step 2"<<std::endl;
+    print_book(Bid);
+    print_book(Ask);
 
     //3买99.00 200股
     new_ask.order_id="16";
     new_ask.direction=DIRECTION::Bid;
     new_ask.price=Price(9900);
     new_ask.quantity = Quantity(200);
+    new_ask.type = TYPE::GTC;
     submit(new_ask,Ask,Bid);
     std::cout<<"step3"<<std::endl;
     print_book(Ask);
     print_book(Bid);
+    std::cout<<"[check] step 3"<<std::endl;
+    print_book(Bid);
+    print_book(Ask);
    
     //4卖99.01 100股
     new_ask.order_id="21";
@@ -76,7 +86,7 @@ int main(){
     new_ask.price=Price(9901);
     new_ask.quantity = Quantity(100);
     submit(new_ask,Ask,Bid);
-    std::cout<<"step4"<<std::endl;
+    std::cout<<"[check] step 4 should not be able to sell but should be in the Ask book"<<std::endl;
     print_book(Ask);
     print_book(Bid);
 
@@ -87,7 +97,7 @@ int main(){
     new_ask.price=Price(9899);
     new_ask.quantity = Quantity(500);//应该卖出后，ask还剩100股
     submit(new_ask,Ask,Bid);
-    std::cout<<"step5"<<std::endl;
+    std::cout<<"[check] step 5 Bid should remain 100 shares"<<std::endl;
     print_book(Ask);
     print_book(Bid);
 
@@ -98,7 +108,7 @@ int main(){
     new_ask.price=Price(9899);
     new_ask.quantity = Quantity(500);//应该卖不出
     submit(new_ask,Ask,Bid);
-    std::cout<<"step6"<<std::endl;
+    std::cout<<"[check] step 6 this FOK should be unable to sell "<<std::endl;
     print_book(Ask);
     print_book(Bid);
 
@@ -109,7 +119,7 @@ int main(){
     new_ask.price=Price(9899);
     new_ask.quantity = Quantity(500);//应该卖出后剩余，卖单新增400股
     submit(new_ask,Ask,Bid);
-    std::cout<<"step5"<<std::endl;
+    std::cout<<"[check] step 7 this GTC should remain new 400 shares to the Ask Book "<<std::endl;
     print_book(Ask);
     print_book(Bid);
 }
