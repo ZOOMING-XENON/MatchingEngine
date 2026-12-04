@@ -25,7 +25,7 @@ Price find_best(ORDER_BOOK& book){
     return result;
 }
 bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book){
-    assert(order.direction==book.direction);
+    assert(order.direction!=book.direction);//一般是进来ask单，判断是否打bid，或者进来bid单，判断是否打ask
     Price p = order.price;
     ORDER_BOOK::const_itorator it = book.price_level.begin();
     if(order.direction==DIRECTION::Ask){

@@ -10,7 +10,8 @@ cmake_minimum_required(VERSION 3.20)
   add_library(engine src/loader.cpp 
                      src/matcher.cpp 
                      src/utils.cpp
-                     src/submit.cpp)
+                     src/submit.cpp
+                     src/add.cpp)
   # PUBLIC：链接 engine 的目标也自动获得这个头文件路径
   target_include_directories(engine PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
@@ -20,12 +21,15 @@ cmake_minimum_required(VERSION 3.20)
 
   # 3. 测试
   enable_testing()
+
+  #1
   add_executable(test_input test/unit/test_input.cpp)
   target_link_libraries(test_input PRIVATE engine)
   add_test(NAME test_input
            COMMAND test_input
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)  # 在 test/ 下运行，../data/test.csv 才能找到
   
+  #2
   add_executable(test_submit test/unit/test_submit.cpp)
   target_link_libraries(test_submit PRIVATE engine)
   target_compile_definitions(test_submit PRIVATE
@@ -35,6 +39,25 @@ cmake_minimum_required(VERSION 3.20)
            COMMAND test_submit
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
 
+  #3
+  add_executable(test_GTC test/unit/test_GTC.cpp)
+  target_link_libraries(test_GTC PRIVATE engine)
+  target_compile_definitions(test_GTC PRIVATE
+        CASE_DIR_UNIT="${PROJECT_SOURCE_DIR}/test/unit/cases"   
+  )
+  add_test(NAME test_GTC
+           COMMAND test_submit
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
+  #5
+  add_executable(test_FOK test/unit/test_FOK.cpp)
+  target_link_libraries(test_FOK PRIVATE engine)
+  target_compile_definitions(test_FOK PRIVATE
+        CASE_DIR_UNIT="${PROJECT_SOURCE_DIR}/test/unit/cases"   
+  )
+  add_test(NAME test_FOK
+           COMMAND test_submit
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
+  #4
   add_executable(test_engine test/e2e/test_engine.cpp)
   target_compile_definitions(test_engine PRIVATE
       CASE_DIR="${PROJECT_SOURCE_DIR}/test/e2e/cases"

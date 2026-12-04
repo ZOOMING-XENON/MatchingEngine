@@ -10,7 +10,7 @@ enum class DIRECTION{Ask,Bid};
 enum class TYPE{GTC,IOC,FOK};
 struct ORDER{
     std::string order_id;
-    TYPE type=TYPE::GTC;
+    TYPE type=TYPE::IOC;
     Price price;
     Quantity quantity;
     DIRECTION direction = DIRECTION::Ask;

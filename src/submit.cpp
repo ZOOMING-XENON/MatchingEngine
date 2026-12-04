@@ -101,7 +101,7 @@ void submit(ORDER order,ORDER_BOOK& Ask,ORDER_BOOK& Bid){
                         std::cout<<"[order type]: IOC"<<std::endl<<"cancel the rest:"<<order.quantity<<" shares"<<std::endl;
                         break;
                     }else if(order.type==TYPE::GTC){
-                        std::cout<<"[order type]: IOC"<<std::endl<<"insert the rest:"<<order.quantity<<" shares to the book"<<std::endl;
+                        std::cout<<"[order type]: GTC"<<std::endl<<"insert the rest:"<<order.quantity<<" shares to the book"<<std::endl;
                         // 把这单插入到订单簿中
                         _add(order,Ask);//此时order方向是ask，添加到ask订单簿里面
                         break;
