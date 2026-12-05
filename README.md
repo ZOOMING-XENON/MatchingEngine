@@ -43,12 +43,17 @@ MatchingEngine/
 │   │       └── 03_price_priority/
 │   └── CMakeLists.txt
 ├── data/
-├── scripts/
-│   └── run_tests.ps1
+└── scripts/
+     └── run_tests.ps1
+```
 
-
-
-
+---
+# 阶段一小结：
+实现方式vector，增加使用insert，删除使用erase，没有优化搜索（全部是itorator迭代），本身排序流程：在load里面是先load然后调用sort简单粗暴，在submit里面则是使用遍历找合适位置然后insert的方式
+## 还需要完成
+1. 设计测试基线，记录当前的性能表现
+2. 完善测试代码和cases，实现CI，部署github
+3. 搞清楚下一阶段优化目标是什么
 
 
 

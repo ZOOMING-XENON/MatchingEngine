@@ -11,7 +11,8 @@ cmake_minimum_required(VERSION 3.20)
                      src/matcher.cpp 
                      src/utils.cpp
                      src/submit.cpp
-                     src/add.cpp)
+                     src/add.cpp
+                     src/cancel.cpp)
   # PUBLIC：链接 engine 的目标也自动获得这个头文件路径
   target_include_directories(engine PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
@@ -46,7 +47,7 @@ cmake_minimum_required(VERSION 3.20)
         CASE_DIR_UNIT="${PROJECT_SOURCE_DIR}/test/unit/cases"   
   )
   add_test(NAME test_GTC
-           COMMAND test_submit
+           COMMAND test_GTC
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
   #5
   add_executable(test_FOK test/unit/test_FOK.cpp)
@@ -55,7 +56,7 @@ cmake_minimum_required(VERSION 3.20)
         CASE_DIR_UNIT="${PROJECT_SOURCE_DIR}/test/unit/cases"   
   )
   add_test(NAME test_FOK
-           COMMAND test_submit
+           COMMAND test_FOK
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
   #4
   add_executable(test_engine test/e2e/test_engine.cpp)
@@ -68,3 +69,12 @@ cmake_minimum_required(VERSION 3.20)
            COMMAND test_engine
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test/e2e)  
            # 在test/e2e/ 下运行，cases/01_simple_match/test.csv 才能找到
+  #6
+  add_executable(test_cancel test/unit/test_cancel.cpp)
+  target_link_libraries(test_cancel PRIVATE engine)
+  target_compile_definitions(test_cancel PRIVATE
+        CASE_DIR_UNIT="${PROJECT_SOURCE_DIR}/test/unit/cases"   
+  )
+  add_test(NAME test_cancel
+           COMMAND test_cancel
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
