@@ -130,7 +130,7 @@ void submit(ORDER order,ORDER_BOOK& Ask,ORDER_BOOK& Bid){
                     level->order_list.erase(level->order_list.begin());
                     //删掉level里面这个list
                     if(level->order_list.empty()){ 
-                        Bid.price_level.erase(Bid.price_level.begin());
+                        Ask.price_level.erase(Ask.price_level.begin());
                     }
                 }else{ // 如果order的数量大于订单簿中的，那就需要删掉一整个订单簿中的order，并且寻找下一个
                     //这个时候 order里面的数量更多

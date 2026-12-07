@@ -78,3 +78,5 @@ cmake_minimum_required(VERSION 3.20)
   add_test(NAME test_cancel
            COMMAND test_cancel
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
+
+add_subdirectory(bench)
