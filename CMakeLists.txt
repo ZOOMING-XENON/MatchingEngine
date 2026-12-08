@@ -79,4 +79,7 @@ cmake_minimum_required(VERSION 3.20)
            COMMAND test_cancel
            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
 
+
+set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Build Google Benchmark's own tests")
+add_subdirectory(benchmark)
 add_subdirectory(bench)

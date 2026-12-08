@@ -3,4 +3,4 @@ add_executable(bench_engine
     workloads.cpp
 )
 
-target_link_libraries(bench_engine PRIVATE engine)
+target_link_libraries(bench_engine PRIVATE engine benchmark::benchmark_main)

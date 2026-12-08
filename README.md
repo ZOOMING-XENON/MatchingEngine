@@ -68,6 +68,83 @@ benchmark的编译：
   cmake --build build --target bench_engine
   .\build\bench\bench_engine.exe
 ```
+### google benchmark
+为了详细到函数，我借用了Google Benchmark. 但是一般工程中也可能直接用gprof和perf直接观察（Linux）
+
+
+benchmark的cmake编译指令：
+```
+ cmake --build build-bench --target bench_engine
+  .\build-bench\bench\bench_engine.exe --benchmark_list_tests
+  .\build-bench\bench\bench_engine.exe --benchmark_filter=BM_SubmitBatch
+  --benchmark_repetitions=5
+```
+在benchmark中测试需要#define IGNORE_COUT成为BENCHMARK模式，忽略所有cout
+第一版测试数据为：
+```cmd
+2026-12-07T23:31:59+08:00
+Running E:\MatchingEngine\build-bench\bench\bench_engine.exe
+Run on (24 X 3686 MHz CPU s)
+CPU Caches:
+  L1 Data 48 KiB (x24)
+  L1 Instruction 64 KiB (x24)
+  L2 Unified 3072 KiB (x24)
+  L3 Unified 36864 KiB (x1)
+--------------------------------------------------------------------------
+Benchmark                                Time             CPU   Iterations
+--------------------------------------------------------------------------
+BM_SubmitBatch/real_time               160 us          160 us         4403
+BM_SubmitBatch/real_time               160 us          160 us         4403
+BM_SubmitBatch/real_time               157 us          156 us         4403
+BM_SubmitBatch/real_time               157 us          160 us         4403
+BM_SubmitBatch/real_time               159 us          149 us         4403
+BM_SubmitBatch/real_time_mean          158 us          157 us            5
+BM_SubmitBatch/real_time_median        159 us          160 us            5
+BM_SubmitBatch/real_time_stddev       1.35 us         4.63 us            5
+BM_SubmitBatch/real_time_cv           0.85 %          2.95 %             5
+```
+
+### linux gprof 工具
+首先我的环境是windows11 wsl
+使用指令
+```
+cmake -S . -B build-gprof -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS="-pg"    -DCMAKE_EXE_LINKER_FLAGS="-pg"
+
+cmake --build build-gprof --target bench_engine
+
+cd /mnt/e/MatchingEngine/build-gprof
+
+./bench/bench_engine     --benchmark_filter='^BM_SubmitBatch' --benchmark_min_time=2s
+
+gprof -b ./bench/bench_engine gmon.out > gprof-report.txt
+```
+
+```
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls  ms/call  ms/call  name    
+ 18.75      0.09     0.09 81835463     0.00     0.00  void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<true>(char const*, unsigned long)
+ 18.75      0.18     0.09 50486984     0.00     0.00  submit(ORDER, ORDER_BOOK&, ORDER_BOOK&)
+ 18.75      0.27     0.09                             _init
+ 10.42      0.32     0.05 64453273     0.00     0.00  find_tradable_level(ORDER const&, ORDER_BOOK&)
+  8.33      0.36     0.04 60431757     0.00     0.00  find_best(ORDER_BOOK&)
+  8.33      0.40     0.04 33383428     0.00     0.00  _add(ORDER, ORDER_BOOK&)
+  6.25      0.43     0.03 17898988     0.00     0.00  std::mersenne_twister_engine<unsigned long, 32ul, 624ul, 397ul, 31ul, 2567483615ul, 11ul, 4294967295ul, 7ul, 2636928640ul, 15ul, 4022730752ul, 18ul, 1812433253ul>::operator()()
+  6.25      0.46     0.03  5087460     0.00     0.00  void std::vector<ORDER*, std::allocator<ORDER*> >::_M_realloc_append<ORDER*>(ORDER*&&)
+  4.17      0.48     0.02        5     4.00    78.00  BM_SubmitBatch(benchmark::State&)
+```
+
+### 疑问
+```
+set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Build Google Benchmark's own tests")
+add_subdirectory(benchmark)
+add_subdirectory(bench)
+```
+是干什么的
+
+回答
 
 ## 测试设计
 测试文件分别为test\e2e 以及 test\unit，二者对应端到端的整体测试和单元测试：

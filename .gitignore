@@ -2,3 +2,6 @@
 build/
 .claude
 dev_plan.xlsx
+benchmark/
+build-bench
+build-gprof
