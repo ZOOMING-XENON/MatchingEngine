@@ -204,3 +204,73 @@ add_subdirectory(bench)
 1. 现在的逻辑还需要loader，但是无论是读入csv（加一个adapter衔接submit）还是撮合，似乎只用submit就足够了
 
 
+---
+
+# 持续集成CI配置步骤
+## 第一步，新建分支
+
+```powershell
+cd /d E:\MatchingEngine
+git status
+git switch -c ci/bootstrap
+
+```
+
+## 第二步，配置workflow的yml文件
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -S . -B build-ci -DCMAKE_BUILD_TYPE=Debug -DMATCHING_ENGINE_BUILD_BENCHMARKS=OFF
+
+      - name: Build
+        run: cmake --build build-ci --parallel
+
+      - name: Test
+        run: ctest --test-dir build-ci --output-on-failure --no-tests=error
+```
+
+其中
+```yaml
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+```
+表示什么时候触发这个自动运行程序，在main上pr或者push的时候触发
+
+```yaml
+- name: Checkout code
+        uses: actions/checkout@v6
+```
+
+表示将我的repo的代码checkout到github官方的机器上，即`将触发这次 CI 的仓库代码检出到 GitHub Actions 服务器的工作目录中`
+其中actions是组织，checkout是命令，@v6是版本号
+GitHub Actions 的 Runner 就像一台临时租用的 Ubuntu 服务器，这样，即使本地没有编译，GitHub 也可以在每次提交或 PR 时，自动检查 MatchingEngine 是否能够正常编译和运行。
+
+### 小问题
+git add警告：
+```powershell
+(base) PS E:\MatchingEngine> git add README.md
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+```
+原因是当前项目存储的文件换行符格式不统一，windows常用crlf换行，linux和macos用lf，解决方法是新增了一个`.gitattributes`文件，手动规定所有换行符格式
