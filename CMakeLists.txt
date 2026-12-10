@@ -84,7 +84,11 @@ add_test(NAME test_cancel
       COMMAND test_cancel
       WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/test)
 
+# option(变量名称 "描述信息" 默认值)
+option(MATCHING_ENGINE_BUILD_BENCHMARKS "Build MatchingEngine benchmarks" OFF)
 
-set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Build Google Benchmark's own tests")
-add_subdirectory(benchmark)
-add_subdirectory(bench)
+if(MATCHING_ENGINE_BUILD_BENCHMARKS)
+    set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Build Google Benchmark's own tests") # 这个是google benchmark 自己有自己的测试程序，我们不需要
+    add_subdirectory(benchmark)
+    add_subdirectory(bench)
+endif()
