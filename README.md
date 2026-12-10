@@ -104,6 +104,43 @@ BM_SubmitBatch/real_time_stddev       1.35 us         4.63 us            5
 BM_SubmitBatch/real_time_cv           0.85 %          2.95 %             5
 ```
 
+注意，BENCHMARK使用了 UseRealTime(),测量的包括cpu时间和线程调度时间
+
+---
+version2：借助gpt优化了一下google benchmark的写法，这个玩意网上没找到很合适的手册，其state的成员方法有很多我都不知道，g老师提供了挺多新思路
+新的编译方法：
+```
+cmake --build build-bench --target bench_engine
+
+.\build-bench\bench\bench_engine.exe --benchmark_report_aggregates_only=true --benchmark_out=build-bench\bench\report.json --benchmark_out_format=json
+//运行全部用例并保存报告
+
+.\build-bench\bench\bench_engine.exe --benchmark_filter=BM_Cancel --benchmark_report_aggregates_only=true
+//只跑撤单用例
+```
+| 命令部分 | 含义 |
+|---|---|
+| .\build-bench\bench\bench_engine.exe | 从当前目录运行 benchmark 程序。没有指定过滤条件时，会运行全部已注册的用例。 |
+| --benchmark_report_aggregates_only=true | 控制台只显示重复运行的汇总统计，包括均值 mean、中位数 median、标准差 stddev 和变异系数 cv。 |
+| --benchmark_out=build-bench\bench\report.json | 将报告写入指定文件。控制台仍会显示结果。 |
+| --benchmark_out_format=json | 指定文件报告使用 JSON 格式，方便之后用脚本读取或比较。 |
+
+### Benchmark 结果
+
+数据取自 `report.json` 的中位数记录。`time_per_order` 已从秒/单换算为纳秒/单。
+
+| 测试函数名 | time_unit | orders_per_batch | time_per_order（ns/单） |
+|---|---|---:|---:|
+| `BM_CrossMatchFromScratch` | `ns` | 4000 | 29.85 |
+| `BM_PureSubmit` | `ns` | 2000 | 20.81 |
+| `BM_FullMatch/GTC` | `ns` | 2000 | 9.52 |
+| `BM_FullMatch/IOC` | `ns` | 2000 | 9.68 |
+| `BM_FullMatch/FOK_ExactLiquidity` | `ns` | 2000 | 28.13 |
+| `BM_FullMatch/FOK_ExtraLiquidity` | `ns` | 2000 | 30.40 |
+| `BM_NoLiquidity/IOC` | `ns` | 2000 | 20.15 |
+| `BM_NoLiquidity/FOK` | `ns` | 2000 | 42.33 |
+| `BM_Cancel` | `ns` | 2000 | 11.81 |
+
 ### linux gprof 工具
 首先我的环境是windows11 wsl
 使用指令
@@ -114,26 +151,34 @@ cmake --build build-gprof --target bench_engine
 
 cd /mnt/e/MatchingEngine/build-gprof
 
-./bench/bench_engine     --benchmark_filter='^BM_SubmitBatch' --benchmark_min_time=2s
+./bench/bench_engine  --benchmark_min_time=2s
 
 gprof -b ./bench/bench_engine gmon.out > gprof-report.txt
 ```
+
+结果
 
 ```
 Flat profile:
 
 Each sample counts as 0.01 seconds.
   %   cumulative   self              self     total           
- time   seconds   seconds    calls  ms/call  ms/call  name    
- 18.75      0.09     0.09 81835463     0.00     0.00  void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<true>(char const*, unsigned long)
- 18.75      0.18     0.09 50486984     0.00     0.00  submit(ORDER, ORDER_BOOK&, ORDER_BOOK&)
- 18.75      0.27     0.09                             _init
- 10.42      0.32     0.05 64453273     0.00     0.00  find_tradable_level(ORDER const&, ORDER_BOOK&)
-  8.33      0.36     0.04 60431757     0.00     0.00  find_best(ORDER_BOOK&)
-  8.33      0.40     0.04 33383428     0.00     0.00  _add(ORDER, ORDER_BOOK&)
-  6.25      0.43     0.03 17898988     0.00     0.00  std::mersenne_twister_engine<unsigned long, 32ul, 624ul, 397ul, 31ul, 2567483615ul, 11ul, 4294967295ul, 7ul, 2636928640ul, 15ul, 4022730752ul, 18ul, 1812433253ul>::operator()()
-  6.25      0.46     0.03  5087460     0.00     0.00  void std::vector<ORDER*, std::allocator<ORDER*> >::_M_realloc_append<ORDER*>(ORDER*&&)
-  4.17      0.48     0.02        5     4.00    78.00  BM_SubmitBatch(benchmark::State&)
+ time   seconds   seconds    calls   s/call   s/call  name    
+ 34.21      2.99     2.99                             _init
+ 31.58      5.75     2.76 2033053892     0.00     0.00  submit(ORDER, ORDER_BOOK&, ORDER_BOOK&)
+  9.95      6.62     0.87       20     0.04     0.22  (anonymous namespace)::BM_NoLiquidity(benchmark::State&, TYPE)
+  6.64      7.20     0.58 1304391850     0.00     0.00  find_tradable_level(ORDER const&, ORDER_BOOK&)
+  6.64      7.78     0.58 423065550     0.00     0.00  _add(ORDER, ORDER_BOOK&)
+  3.20      8.06     0.28 423067478     0.00     0.00  void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<true>(char const*, unsigned long)
+  2.86      8.31     0.25 726142000     0.00     0.00  _calculate_and_judge_tradable_quantity(ORDER, ORDER_BOOK&)
+  2.75      8.55     0.24   422912     0.00     0.00  (anonymous namespace)::clear_book(ORDER_BOOK&)
+  1.49      8.68     0.13       10     0.01     0.13  (anonymous namespace)::BM_PureSubmit(benchmark::State&)
+  0.34      8.71     0.03 29437314     0.00     0.00  void std::vector<ORDER*, std::allocator<ORDER*> >::_M_realloc_append<ORDER*>(ORDER*&&)
+  0.23      8.73     0.02  2029556     0.00     0.00  benchmark::ThreadCPUUsage()
+  0.11      8.74     0.01  1014778     0.00     0.00  benchmark::State::PauseTimingImpl()
+  0.00      8.74     0.00  2247900     0.00     0.00  find_best(ORDER_BOOK&)
+  0.00      8.74     0.00  1562750     0.00     0.00  std::mersenne_twister_engine<unsigned long, 32ul, 624ul, 397ul, 31ul, 2567483615ul, 11ul, 4294967295ul, 7ul, 2636928640ul, 15ul, 4022730752ul, 18ul, 1812433253ul>::operator()()
+  0.00      8.74     0.00  1014778     0.00     0.00  benchmark::State::ResumeTimingImpl()
 ```
 
 ### 疑问

@@ -1,4 +1,5 @@
 #include "cancel.h"
+#define IGNORE_COUT
 void _cancel(ORDER& order, ORDER_BOOK& Ask, ORDER_BOOK& Bid){
     std::string id = order.order_id;
     Price p = order.price;
@@ -15,7 +16,9 @@ void _cancel(ORDER& order, ORDER_BOOK& Ask, ORDER_BOOK& Bid){
             ORDER* o_temp = *o;
             if(o_temp->order_id!=id) continue;
             level->order_list.erase(o);
+            #ifndef IGNORE_COUT
             std::cout<<"erase:"<<id<<std::endl;
+            #endif
             if(level->order_list.empty()){
                 book.price_level.erase(it);
             }
@@ -23,7 +26,8 @@ void _cancel(ORDER& order, ORDER_BOOK& Ask, ORDER_BOOK& Bid){
         }
 
     }
+    #ifndef IGNORE_COUT
     std::cout<<"[cancel faliure]: order_id "<<id<<std::endl;
-   
+    #endif
     return;
 }

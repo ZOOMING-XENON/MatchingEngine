@@ -56,9 +56,9 @@ bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book){
                 sum+=level_sum;
             }
             // 剪枝
-            if(sum>order.quantity) return true;
+            if(sum>=order.quantity) return true;
         }
-        return sum>order.quantity;
+        return sum>=order.quantity;
     }else if(order.direction==DIRECTION::Bid){
         // 查找ask中比p价格低的总数
         Quantity sum = Quantity(0);
@@ -75,9 +75,9 @@ bool _calculate_and_judge_tradable_quantity(ORDER order,ORDER_BOOK& book){
                 sum+=level_sum;
             }
             // 剪枝
-            if(sum>order.quantity) return true;
+            if(sum>=order.quantity) return true;
         }
-        return sum>order.quantity;
+        return sum>=order.quantity;
     }else{
         std::cerr<<"error in _calculate_and_judge_tradable_quantity"<<std::endl;
         std::exit(EXIT_FAILURE);

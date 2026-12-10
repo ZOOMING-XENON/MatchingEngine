@@ -11,4 +11,5 @@
 #define SEED 10
 std::vector<ORDER> make_ask_orders(int levels, int orders,std::mt19937& rng);
 std::vector<ORDER> make_bid_orders(int levels,int orders,std::mt19937& rng);
+std::vector<ORDER> make_general_orders(int levels,int orders,DIRECTION direction,TYPE type,std::string base_name, std::mt19937& rng);
 void print_data(std::vector<ORDER> orders);

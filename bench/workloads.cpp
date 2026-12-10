@@ -41,6 +41,26 @@ std::vector<ORDER> make_bid_orders(int levels,int orders,std::mt19937& rng){
     return gen;
 }
 
+std::vector<ORDER> make_general_orders(int levels,int orders,DIRECTION direction,TYPE type,std::string base_name, std::mt19937& rng){
+    std::uniform_int_distribution<Price> price_offset{-50, 50};
+    std::uniform_int_distribution<Quantity> quantity{1, 1000};
+    std::vector<ORDER> gen;
+    std::srand(SEED);
+    for(int i = 0 ; i < levels ; i++){ 
+        Price level_price = base_price + price_offset(rng);
+        for(int j = 0 ; j < orders ; j++){
+            const Quantity order_quantity = quantity(rng);
+            gen.push_back(ORDER{base_name+"-"+std::to_string(i)+"-"+std::to_string(j),
+                                type,
+                                level_price,
+                                order_quantity,
+                                direction });
+        }
+    }
+    return gen;
+}
+
+
 void print_data(std::vector<ORDER> orders){
     std::cout<<std::string(10,'-')<<"orders"<<std::string(10,'-')<<std::endl;
     for(auto o : orders){
