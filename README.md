@@ -267,6 +267,10 @@ on:
 其中actions是组织，checkout是命令，@v6是版本号
 GitHub Actions 的 Runner 就像一台临时租用的 Ubuntu 服务器，这样，即使本地没有编译，GitHub 也可以在每次提交或 PR 时，自动检查 MatchingEngine 是否能够正常编译和运行。
 
+后面每次修改功能，可以在分支ci/bootstrap上面做，git add commit push到分支后，在github的pull request页面创建pr，将新分支融到main里面，此时，我们的yml脚本就会自动执行，执行成功效果如下图
+![alt text](image.png)
+
+
 ### 小问题
 git add警告：
 ```powershell
