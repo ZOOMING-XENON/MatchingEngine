@@ -1,125 +1,42 @@
-#ifndef CASE_DIR_UNIT
-#error "CASE_DIR_UNIT not defined, please configure via CMake"
-#endif // 利用CMake里面定义的宏
-#include "loader.h" //这里面就包括了struct.h
-#include<iostream>
-#include<filesystem>
-#include "matcher.h"
 #include "submit.h"
-namespace fs = std::filesystem;
 
-int main(){
-    ORDER_BOOK Ask,Bid;
-    fs::path path = fs::path(CASE_DIR_UNIT)/ "test_submit.csv";
-    //测试ask单主动去打bid
+#include <iostream>
 
-    //情况1：只打掉1单
-    load(path,Bid,DIRECTION::Bid);
-    print_book(Bid);
-    print_book(Ask);
-    ORDER new_ask,new_bid;
-    new_ask.order_id="12";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.price=Price(9900);//卖99.00 10股
-    new_ask.quantity = Quantity(10);
-    submit(new_ask,Ask,Bid);
-    std::cout<<std::endl;
-    std::cout<<"after submit"<<std::endl<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
-    std::cout<<std::endl;
+int main() {
+    ORDER_BOOK ask{DIRECTION::Ask, {}};
+    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    ORDER worse{"Worse", TYPE::GTC, 10100, 7, DIRECTION::Ask};
+    submit(worse, ask, bid);
+    submit(ORDER{"First", TYPE::GTC, 10000, 3, DIRECTION::Ask}, ask, bid);
+    submit(ORDER{"Second", TYPE::GTC, 10000, 5, DIRECTION::Ask}, ask, bid);
+    submit(ORDER{"Bid-1", TYPE::IOC, 10100, 4, DIRECTION::Bid}, ask, bid);
 
+    // 价格优先。先挂的高价卖单虽然也能成交，但低价档有足够数量。
+    if (ask.price_level.size() != 2 ||
+        ask.price_level[0]->price != 10000 || ask.price_level[1]->price != 10100) {
+        std::cerr << "Expected ask levels at 10000 and 10100\n";
+        return 1;
+    }
+    const auto& worse_orders = ask.price_level[1]->order_list;
+    if (worse_orders.size() != 1 || worse_orders.front()->order_id != "Worse" ||
+        worse_orders.front()->quantity != 7) {
+        std::cerr << "Expected the worse-priced ask to be untouched\n";
+        return 1;
+    }
 
-    //情况2：连续扫空
-    new_ask.order_id="13";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.price=Price(9900);//卖99.00 190股
-    new_ask.quantity = Quantity(190);
-    submit(new_ask,Ask,Bid);
-    std::cout<<std::endl;
-    std::cout<<"after submit"<<std::endl;
-    std::cout<<std::endl;
-    std::cout<<"[check] now it should be empty for both book"<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
+    // 同价 FIFO。买单先吃完 First 的 3 手，再吃掉 Second 的 1 手。
+    const auto& best_orders = ask.price_level[0]->order_list;
+    if (best_orders.size() != 1 || best_orders.front()->order_id != "Second" ||
+        best_orders.front()->quantity != 4 || !bid.price_level.empty()) {
+        std::cerr << "Expected only Second with quantity 4 at the best ask, and no bids\n";
+        return 1;
+    }
 
-     
-    //1买99.00 200股
-    new_ask.order_id="14";
-    new_ask.direction=DIRECTION::Bid;
-    new_ask.price=Price(9900);
-    new_ask.quantity = Quantity(200);
-    new_ask.type = TYPE::GTC;
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 1"<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
-
-    //2买99.00 200股
-    new_ask.order_id="15";
-    new_ask.direction=DIRECTION::Bid;
-    new_ask.price=Price(9900);
-    new_ask.quantity = Quantity(200);
-    new_ask.type = TYPE::GTC;
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 2"<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
-
-    //3买99.00 200股
-    new_ask.order_id="16";
-    new_ask.direction=DIRECTION::Bid;
-    new_ask.price=Price(9900);
-    new_ask.quantity = Quantity(200);
-    new_ask.type = TYPE::GTC;
-    submit(new_ask,Ask,Bid);
-    std::cout<<"step3"<<std::endl;
-    print_book(Ask);
-    print_book(Bid);
-    std::cout<<"[check] step 3"<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
-   
-    //4卖99.01 100股
-    new_ask.order_id="21";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.price=Price(9901);
-    new_ask.quantity = Quantity(100);
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 4 should not be able to sell but should be in the Ask book"<<std::endl;
-    print_book(Ask);
-    print_book(Bid);
-
-    //5卖98.99 500股FOK
-    new_ask.order_id="21";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.type=TYPE::FOK;
-    new_ask.price=Price(9899);
-    new_ask.quantity = Quantity(500);//应该卖出后，ask还剩100股
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 5 Bid should remain 100 shares"<<std::endl;
-    print_book(Ask);
-    print_book(Bid);
-
-    //6卖98.99 500股FOK
-    new_ask.order_id="21";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.type=TYPE::FOK;
-    new_ask.price=Price(9899);
-    new_ask.quantity = Quantity(500);//应该卖不出
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 6 this FOK should be unable to sell "<<std::endl;
-    print_book(Ask);
-    print_book(Bid);
-
-    //6卖98.99 500股GTC
-    new_ask.order_id="21";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.type=TYPE::GTC;
-    new_ask.price=Price(9899);
-    new_ask.quantity = Quantity(500);//应该卖出后剩余，卖单新增400股
-    submit(new_ask,Ask,Bid);
-    std::cout<<"[check] step 7 this GTC should remain new 400 shares to the Ask Book "<<std::endl;
-    print_book(Ask);
-    print_book(Bid);
+    // IOC 无可成交对手时应撤掉全部余量，不在买盘挂单。
+    submit(ORDER{"Bid-2", TYPE::IOC, 9900, 2, DIRECTION::Bid}, ask, bid);
+    if (!bid.price_level.empty()) {
+        std::cerr << "Expected the non-crossing IOC bid to leave no resting order\n";
+        return 1;
+    }
+    return 0;
 }

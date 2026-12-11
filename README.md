@@ -63,7 +63,7 @@ MatchingEngine/
 基线设计与数据集准备：
 测试平台以及方法：
 benchmark的编译：
-```
+```powershell
   cmake -S . -B build
   cmake --build build --target bench_engine
   .\build\bench\bench_engine.exe
@@ -73,7 +73,7 @@ benchmark的编译：
 
 
 benchmark的cmake编译指令：
-```
+```powershell
  cmake --build build-bench --target bench_engine
   .\build-bench\bench\bench_engine.exe --benchmark_list_tests
   .\build-bench\bench\bench_engine.exe --benchmark_filter=BM_SubmitBatch
@@ -81,7 +81,7 @@ benchmark的cmake编译指令：
 ```
 在benchmark中测试需要#define IGNORE_COUT成为BENCHMARK模式，忽略所有cout
 第一版测试数据为：
-```cmd
+```powershell
 2026-12-07T23:31:59+08:00
 Running E:\MatchingEngine\build-bench\bench\bench_engine.exe
 Run on (24 X 3686 MHz CPU s)
@@ -109,7 +109,7 @@ BM_SubmitBatch/real_time_cv           0.85 %          2.95 %             5
 ---
 version2：借助gpt优化了一下google benchmark的写法，这个玩意网上没找到很合适的手册，其state的成员方法有很多我都不知道，g老师提供了挺多新思路
 新的编译方法：
-```
+```powershell
 cmake --build build-bench --target bench_engine
 
 .\build-bench\bench\bench_engine.exe --benchmark_report_aggregates_only=true --benchmark_out=build-bench\bench\report.json --benchmark_out_format=json
@@ -144,7 +144,7 @@ cmake --build build-bench --target bench_engine
 ### linux gprof 工具
 首先我的环境是windows11 wsl
 使用指令
-```
+```powershell
 cmake -S . -B build-gprof -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS="-pg"    -DCMAKE_EXE_LINKER_FLAGS="-pg"
 
 cmake --build build-gprof --target bench_engine
@@ -158,7 +158,7 @@ gprof -b ./bench/bench_engine gmon.out > gprof-report.txt
 
 结果
 
-```
+```powershell
 Flat profile:
 
 Each sample counts as 0.01 seconds.
@@ -182,7 +182,7 @@ Each sample counts as 0.01 seconds.
 ```
 
 ### 疑问
-```
+```cmake
 set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Build Google Benchmark's own tests")
 add_subdirectory(benchmark)
 add_subdirectory(bench)
@@ -213,7 +213,6 @@ add_subdirectory(bench)
 cd /d E:\MatchingEngine
 git status
 git switch -c ci/bootstrap
-
 ```
 
 ## 第二步，配置workflow的yml文件
@@ -278,3 +277,80 @@ git add警告：
 warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
 ```
 原因是当前项目存储的文件换行符格式不统一，windows常用crlf换行，linux和macos用lf，解决方法是新增了一个`.gitattributes`文件，手动规定所有换行符格式
+
+---
+
+# 阶段二
+
+## 1. 提升当前ctest的正确性
+当前ctest注册的测试文件共有的问题是缺乏assert，只打印盘口，不管正不正确都会返回0，ctest框架认为这种情况是测试通过，最终执行结果如下：
+```powershell
+cmake -S . -B build/v1-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/v1-debug --parallel
+ctest --test-dir build/v1-debug --output-on-failure --no-tests=error
+```
+输出：
+```powershell
+(base) PS E:\MatchingEngine> ctest --test-dir build/v1-debug --output-on-failure --no-tests=error
+Test project E:/MatchingEngine/build/v1-debug
+    Start 1: test_input
+1/6 Test #1: test_input .......................   Passed    0.04 sec
+    Start 2: test_submit
+2/6 Test #2: test_submit ......................   Passed    0.03 sec
+    Start 3: test_GTC
+3/6 Test #3: test_GTC .........................   Passed    0.03 sec
+    Start 4: test_FOK
+4/6 Test #4: test_FOK .........................   Passed    0.04 sec
+    Start 5: test_engine
+5/6 Test #5: test_engine ......................   Passed    0.03 sec
+    Start 6: test_cancel
+6/6 Test #6: test_cancel ......................   Passed    0.04 sec
+
+100% tests passed out of 6
+Total Test time (real) =   0.21 sec
+```
+
+注意，ctest的默认行为是检查return的值，如果return的值非0则报错，所以在设计ctest的单元的时候，不要用assert，转而使用类似
+```cpp
+if (Ask.price_level.size() != 1) {
+    std::cerr << "Expected one ask price level after insufficient FOK, got "
+              << Ask.price_level.size() << '\n';
+    return 1;
+}
+```
+这样子的判定方法
+
+修改好test_FOK这个典型后，执行
+```powershell
+cmake -S . -B build/v1-debug -DCMAKE_BUILD_TYPE=Debug &&
+cmake --build build/v1-debug --target test_FOK --parallel &&
+ctest --test-dir build/v1-debug -R '^test_FOK$' --output-on-failure --no-tests=error
+```
+#### 解释-DCMAKE_BUILD_TYPE=Debug
+
+拆开看，-D 用来设置 CMake 缓存变量，CMAKE_BUILD_TYPE 是变量名，Debug 是它的值。
+
+在你用 WSL 的 Makefiles 或 Ninja 构建时，这会选择 Debug 构建配置，通常会生成调试信息，方便用 GDB 看源码行号和变量。它影响的是怎么编译。即使你把构建目录取名为 build/v1-debug，目录名本身也不会启用 Debug。
+
+#### 解释-R '^test_FOK$'
+
+-R 的长选项是 --tests-regex，意思是用正则表达式筛选 CTest 注册的测试名称。
+
+| 写法 | 匹配效果 |
+|---|---|
+| -R 'test_FOK' | 匹配所有包含 test_FOK 的名字，例如 test_FOK 和 test_FOK_partial。 |
+| -R '^test_FOK$' | 只匹配名字恰好是 test_FOK 的测试。 |
+
+^ 匹配名字的开头，$ 匹配名字的结尾。两者夹住 test_FOK，就要求整个名字完全相同。外面的单引号让 WSL 的 shell 把正则原样传给 CTest
+
+测试通过
+```powershell
+(base) PS E:\MatchingEngine> ctest --test-dir build/v1-debug -R '^test_FOK$' 
+Test project E:/MatchingEngine/build/v1-debug
+    Start 4: test_FOK
+1/1 Test #4: test_FOK .........................   Passed    0.03 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.04 sec
+```

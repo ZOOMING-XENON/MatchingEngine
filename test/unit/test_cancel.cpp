@@ -1,33 +1,34 @@
-#ifndef CASE_DIR_UNIT
-#error "CASE_DIR_UNIT not defined, please configure via CMake"
-#endif // 利用CMake里面定义的宏
-#include "loader.h" //这里面就包括了struct.h
-#include<iostream>
-#include<filesystem>
-#include "matcher.h"
-#include "submit.h"
 #include "cancel.h"
-namespace fs = std::filesystem;
+#include "submit.h"
 
-int main(){
-    ORDER_BOOK Ask,Bid;
-    fs::path path = fs::path(CASE_DIR_UNIT)/ "test_cancel.csv";
-    std::cout<<path<<std::endl;
-    load(path,Bid,DIRECTION::Bid);
-    load(path,Ask,DIRECTION::Ask);
-    print_book(Bid);
-    print_book(Ask);
-    ORDER o;
-    o.order_id = "1";
-    o.price = Price(10001);
-    o.direction = DIRECTION::Bid;
-    _cancel(o,Ask,Bid);
+#include <iostream>
 
-    std::cout<<std::endl;
-    std::cout<<"after cancel:"<<std::endl<<std::endl;
-    print_book(Bid);
-    print_book(Ask);
-    std::cout<<std::endl;
+int main() {
+    ORDER_BOOK ask{DIRECTION::Ask, {}};
+    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    ORDER first{"A", TYPE::GTC, 10000, 3, DIRECTION::Ask};
+    ORDER second{"B", TYPE::GTC, 10000, 5, DIRECTION::Ask};
+    submit(first, ask, bid);
+    submit(second, ask, bid);
 
+    // 撤掉 A 后，该价格档仍在，档内只剩 B。
+    _cancel(first, ask, bid);
+    if (ask.price_level.size() != 1 || ask.price_level.front()->price != 10000) {
+        std::cerr << "Expected one ask level at 10000 after cancelling A\n";
+        return 1;
+    }
+    const auto& orders = ask.price_level.front()->order_list;
+    if (orders.size() != 1 || orders.front()->order_id != "B" ||
+        orders.front()->quantity != 5) {
+        std::cerr << "Expected only B with quantity 5 after cancelling A\n";
+        return 1;
+    }
 
+    // 撤掉最后一笔挂单后，空价格档应被移除，买盘仍为空。
+    _cancel(second, ask, bid);
+    if (!ask.price_level.empty() || !bid.price_level.empty()) {
+        std::cerr << "Expected both sides to be empty after cancelling B\n";
+        return 1;
+    }
+    return 0;
 }

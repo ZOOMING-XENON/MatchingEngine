@@ -2,3 +2,5 @@
 - 简单版本的目前就只先实现GTC good till cancel， 之后需要扩展IOC immediate or cancel [ok]
 - 当前submit的判断逻辑Ask和Bid完全分开，代码量非常大，应该可以用函数传参等方式整合为一个
 - 当前的cancel不能仅靠order_id实现，还要判断price，先看看这种方式合理不合理，看看是否需要改为仅用order_id就可以实现撤单
+- 改写main.cpp使其作为一个完整演示入口
+- modify模块以及规则

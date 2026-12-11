@@ -8,7 +8,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # 1. 公共代码编成一个静态库，主程序和测试都链接它
 add_library(engine src/loader.cpp 
-                  src/matcher.cpp 
                   src/utils.cpp
                   src/submit.cpp
                   src/add.cpp

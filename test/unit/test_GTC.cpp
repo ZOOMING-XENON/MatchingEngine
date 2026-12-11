@@ -1,43 +1,29 @@
-#ifndef CASE_DIR_UNIT
-#error "CASE_DIR_UNIT not defined, please configure via CMake"
-#endif // 利用CMake里面定义的宏
-#include "loader.h" //这里面就包括了struct.h
-#include<iostream>
-#include<filesystem>
-#include "matcher.h"
 #include "submit.h"
-namespace fs = std::filesystem;
 
-int main(){
-    ORDER_BOOK Ask,Bid;
-    fs::path path = fs::path(CASE_DIR_UNIT)/ "test_GTC.csv";
-    //测试ask单主动去打bid
+#include <iostream>
 
-    load(path,Bid,DIRECTION::Bid);
-    load(path,Ask,DIRECTION::Ask);
-    std::cout<<std::string(15,'-')<<"Bid Map"<<std::string(15,'-')<<std::endl;
-    print_book(Bid);
-    std::cout<<std::string(15,'-')<<"Ask Map"<<std::string(15,'-')<<std::endl;
-    print_book(Ask);
-    ORDER new_ask;
-    new_ask.type=TYPE::GTC;
-    new_ask.order_id="12";
-    new_ask.direction=DIRECTION::Ask;
-    new_ask.price=Price(10001);
-    new_ask.quantity = Quantity(100);
-    submit(new_ask,Ask,Bid);
-    std::cout<<std::endl;
-    std::cout<<"after submit"<<std::endl<<std::endl;
+int main() {
+    ORDER_BOOK ask{DIRECTION::Ask, {}};
+    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    submit(ORDER{"Ask-1", TYPE::GTC, 10000, 3, DIRECTION::Ask}, ask, bid);
+    submit(ORDER{"Bid-1", TYPE::GTC, 10100, 5, DIRECTION::Bid}, ask, bid);
 
-    print_book(Bid);
-    std::cout<<std::endl;
-    std::cout<<"check if the ask book will insert a new 1share"<<std::endl;
-    std::cout<<std::string(15,'-')<<"Ask Map"<<std::string(15,'-')<<std::endl;
-    print_book(Ask);
+    // 买单吃掉卖单的全部 3 手，卖盘应清除这个空档。
+    if (!ask.price_level.empty()) {
+        std::cerr << "Expected the ask level to be fully consumed\n";
+        return 1;
+    }
 
+    // 买单剩余 2 手应以自己的限价挂簿，先检查档位再读取订单。
+    if (bid.price_level.size() != 1 || bid.price_level.front()->price != 10100) {
+        std::cerr << "Expected one bid level at the original limit 10100\n";
+        return 1;
+    }
+    const auto& orders = bid.price_level.front()->order_list;
+    if (orders.size() != 1 || orders.front()->order_id != "Bid-1" ||
+        orders.front()->quantity != 2 || orders.front()->type != TYPE::GTC) {
+        std::cerr << "Expected only the GTC Bid-1 with quantity 2\n";
+        return 1;
+    }
     return 0;
-
-   
-
-
 }
