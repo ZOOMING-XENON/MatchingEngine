@@ -354,3 +354,83 @@ Test project E:/MatchingEngine/build/v1-debug
 
 Total Test time (real) =   0.04 sec
 ```
+
+因为已经搞懂了ctest的代码编写原理，所以其余的unit和e2e的代码让G老师改了(doge)
+
+## 2.修改结构体，优化时间复杂度，同时实现raii
+
+### 修改struct.h
+当前存在巨大的问题：
+当前 `PRICE_LEVEL` 和 `ORDER_BOOK` 分别持有裸指针的 vector。`_add` 和 `load` 用 `new` 创建对象，撤单和全成交只从 vector 擦除指针，因此被擦除对象的内存仍在。新设计由 map 按值持有档位，由 list 按值持有活动单。擦除节点和销毁 `OrderBook` 都由容器释放所拥有的对象。现状可对照 [struct.h](../include/struct.h)、[add.cpp](../src/add.cpp)、[submit.cpp](../src/submit.cpp) 和 [cancel.cpp](../src/cancel.cpp)。
+
+### 结构体升级方式以及原因
+
+首先为了快速从OrderID定位到具体的订单，需要新增一个map
+```cpp
+map<OrderID,OrderLocation>
+```
+其中需要注意的是OrderLocation一定要设计成一个迭代器或者含有迭代器的小结构体，因为我们的orderlist打算升级为
+```cpp
+std::list OrderList
+```
+list 优于vector的一点在于，例如有ABC要删除B的时候，list可以直接O(1)删除，vector查找最优也是二分法的O(logL)
+同时正因为要使用list，所以删除的时候的寻址依据选择一个std::list<ORDER>::itorator 来记住订单位置。若选择int下标存，删除后下标往往会发生改变，因此不行。若选择ORDER* 存储，则不方便list.erase()这个只接受迭代器的。
+这个时候就产生了一个疑问：指针和迭代器的区别是什么 std::list<ORDER>itorator 和ORDER*的区别是什么呢
+回答：
+ORDER* 记住的是 ORDER 对象的地址，std::list<ORDER>::iterator 记住的是这笔订单在链表里的位置。 两者都能读写订单，但只有 list 的迭代器能沿着链表走，也能直接传给 list::erase。
+
+| 操作 | std::list<ORDER>::iterator it | ORDER* p |
+|---|---|---|
+| 前进一步 | ++it 沿链表从 B 走到 C | ++p 做的是指针算术。B、C 无需在内存里挨着，所以这种写法到不了 C。 |
+| 删除 B | orders.erase(it) 直接删除 B 的节点 | 只有 p 时，还得遍历找到 B 对应的迭代器。 |
+
+综上所述OrderLocation还是使用itorator为好。
+
+修改重点之二，是将原本分散的ORDER_BOOK Ask 和 ORDER_BOOK Bid整合成为一个OrderBook里面的值。
+同时对于之前有些违反RAII的操作进行修改，例如
+```cpp
+std::vector<ORDER*> order_list;
+std::vector<PRICE_LEVEL*> price_level;
+```
+这种代码看起来人畜无害，但是却蕴含资源泄露风险。因为本质上这个struct里面的值是指向ORDER和PRICE_LEVEL的指针，而不是ORDER和PRICE_LEVEL本身，因此析构的时候只会回收指针，而不会统一管理指针指向的值。这往往会造成new了很多垃圾出来，或者试图人工管理的时候重复释放资源。
+因此需要修改为
+```cpp
+std::vector<ORDER> order_list;
+std::vector<PRICE_LEVEL> price_level;
+```
+
+---
+
+### 2.1 修改submit为类方法
+
+**SUBMIT_RESULT OrderBook::submit(ORDER order)**
+
+首先，我将这个SUBMIT设计成了OrderBook类的成员，保证了RAII
+在submit方法里面可以更加自由从容的调用内部函数以及成员
+
+其次做的比较大的一个改进是进一步整合了分散的功能，对ORDER_BOOK提供了新的add和trade接口。
+
+除此之外，PRICE_LEVEL里面加入了统计同一价格总股数的变量Quantity level_total_quantity = 0; 这将极大优化原本每次求和的FOK订单校验过程
+
+#### 修改后验证：
+
+因为我大改了结构体，所以很多没有重构的代码都不可以正常运行，因此我是用cmakelist独立验证了新写的cmake。为此，我在CMakeList里面配置了独立不需使用公共静态库的test
+
+```cmake
+add_executable(test_orderbook_submit
+    test/unit/test_orderbook_submit.cpp
+    src/orderbook.cpp)
+target_include_directories(test_orderbook_submit PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME test_orderbook_submit COMMAND test_orderbook_submit)
+
+```
+
+为此需要的cmake执行语句是：
+
+```powershell
+cmake -S . -B build
+cmake --build build --target test_orderbook_submit
+ctest --test-dir build -R '^test_orderbook_submit$' --output-on-failure --no-tests=error
+```
+
+无数次debug：记住，迭代器用值接收，档位用引用修改。

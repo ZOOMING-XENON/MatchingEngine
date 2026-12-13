@@ -1,6 +1,10 @@
 #include "submit.h"
 #include "utils.h"
 #define IGNORE_COUT
+#include "orderbook.h"
+
+
+//======================utils=============================
 PRICE_LEVEL* find_tradable_level(const ORDER& order,ORDER_BOOK& book){
     if(order.direction ==DIRECTION::Ask){
         //进来的是卖单，要找高价买单
@@ -33,6 +37,8 @@ PRICE_LEVEL* find_tradable_level(const ORDER& order,ORDER_BOOK& book){
     }
     return nullptr;
 }
+
+//==========================old version====================
 void submit(ORDER order,ORDER_BOOK& Ask,ORDER_BOOK& Bid){
     if(order.direction==DIRECTION::Ask){
         // 进来卖单，要check买的簿Bid

@@ -11,7 +11,8 @@ add_library(engine src/loader.cpp
                   src/utils.cpp
                   src/submit.cpp
                   src/add.cpp
-                  src/cancel.cpp)
+                  src/cancel.cpp
+                  src/orderbook.cpp)
 # PUBLIC：链接 engine 的目标也自动获得这个头文件路径
 target_include_directories(engine PUBLIC ${PROJECT_SOURCE_DIR}/include)
 #   PROJECT_SOURCE_DIR 是 CMake 在执行 project() 时自
@@ -26,6 +27,13 @@ target_link_libraries(matching_engine PRIVATE engine)
 
 # 3. 测试
 enable_testing()
+
+#0
+add_executable(test_orderbook_submit
+    test/unit/test_orderbook_submit.cpp
+    src/orderbook.cpp)
+target_include_directories(test_orderbook_submit PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME test_orderbook_submit COMMAND test_orderbook_submit)
 
 #1
 add_executable(test_input test/unit/test_input.cpp)
