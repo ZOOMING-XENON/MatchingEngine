@@ -56,6 +56,9 @@ public:
     void set_direction(DIRECTION side){
         direction = side;
     }
+    auto& levels_mutable() {
+        return level_list;
+    }
     const auto& levels() const {
         return level_list;
     }

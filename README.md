@@ -434,3 +434,36 @@ ctest --test-dir build -R '^test_orderbook_submit$' --output-on-failure --no-tes
 ```
 
 无数次debug：记住，迭代器用值接收，档位用引用修改。
+
+
+---
+
+### 2.2 在orderbook.cpp里面declare类方法cancel
+
+优点：利用OrderBook中维护的
+```cpp
+std::unordered_map<OrderID,ORDER_LOCATION> location;
+```
+可以直接找到目标id的订单的ORDER_LOCATION，且这个ORDER_LOCATION还是一个迭代器(std::list<ORDER>::itorator)，可以直接用order_list.erase(ORDER_LOCATION)
+
+与此同时新建test\unit\test_orderbook_cancel.cpp单独测试
+
+```powershell
+cmake -S . -B build
+cmake --build build --target test_orderbook_cancel
+ctest --test-dir build -R '^test_orderbook_cancel$' --output-on-failure --no-tests=error
+```
+
+debug主要是修改cancel里面的引用，依旧是迭代器用auto，真的对象才用auto&。同时cancel也要注意不光要erase掉order，还要erase掉location里的旧映射，以及若整个价格档位都被清空，则需要清空档位。
+
+最终ctest通过
+```powershell
+(base) PS E:\MatchingEngine> ctest --test-dir build -R '^test_orderbook_cancel$' --output-on-failure --no-tests=error
+Test project E:/MatchingEngine/build
+    Start 2: test_orderbook_cancel
+1/1 Test #2: test_orderbook_cancel ............   Passed    0.03 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.03 sec
+```

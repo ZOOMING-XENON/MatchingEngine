@@ -35,6 +35,12 @@ add_executable(test_orderbook_submit
 target_include_directories(test_orderbook_submit PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME test_orderbook_submit COMMAND test_orderbook_submit)
 
+add_executable(test_orderbook_cancel
+    test/unit/test_orderbook_cancel.cpp
+    src/orderbook.cpp)
+target_include_directories(test_orderbook_cancel PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME test_orderbook_cancel COMMAND test_orderbook_cancel)
+
 #1
 add_executable(test_input test/unit/test_input.cpp)
 target_link_libraries(test_input PRIVATE engine)

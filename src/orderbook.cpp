@@ -108,3 +108,23 @@ SUBMIT_RESULT OrderBook::submit(ORDER order){
     }
     return SUBMIT_RESULT::FULLY_MATCHED;
 }
+
+
+
+CANCEL_RESULT OrderBook::cancel(OrderID id){
+    auto entry = location.find(id); //返回一个iterator
+    if(entry == location.end()) return CANCEL_RESULT::CANCEL_FAIL;//虽然unordered_map支持迭代器，但是迭代器遍历时无序的，但是依然可以使用end()搭配find()来使用
+    ORDER_LOCATION pos = entry->second;
+    ORDER_BOOK& sub_book = (pos->direction==DIRECTION::Ask) ? ASK : BID;
+    auto& level_pair = sub_book.levels_mutable(); //迭代器不能引用！
+    auto level_it = level_pair.find(pos->price);
+    if(level_it == level_pair.end()) return CANCEL_RESULT::CANCEL_FAIL;
+    PRICE_LEVEL& level = level_it->second;
+    level.level_total_quantity -= pos->quantity;
+    level.order_list.erase(pos);
+    location.erase(entry);//保存的映射关系也要对应删除
+    if(level.order_list.empty()){
+        level_pair.erase(level_it);
+    }
+    return CANCEL_RESULT::CANCEL_SUCCESS;
+}
