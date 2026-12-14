@@ -467,3 +467,23 @@ Test project E:/MatchingEngine/build
 
 Total Test time (real) =   0.03 sec
 ```
+
+### 2.3 在orderbook.cpp里面declare类方法modify
+
+
+修改类型	保留时间优先级	重新撮合	处理方法
+减少数量	是	否	原地修改
+增加数量	否	否	移动到当前价格队尾
+修改价格	否	是	移除后重新提交
+同时修改价格和数量	否	是	移除后重新提交
+数量修改为0	不适用	否	Cancel Order
+价格和数量均不变	是	否	No-op
+
+编写逻辑
+1. step1 找出order
+2. step2 判断类型
+3. step3 不同类型调用不同cancel，或者add之类的
+
+要注意的是，编写这些操作的时候需要注意，要维护PRICE_LEVEL.level_total_quantity,以及整个book的location映射
+
+这个懒了，测试文件 test\unit\test_orderbook_modify.cpp 是让G老师编写的，因为之前自己写了submit和cancel的test，已经比较了解了。
