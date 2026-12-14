@@ -580,3 +580,50 @@ BM_Cancel/iterations:30/repeats:5/real_time_cv                                 4
 ```
 虽然但是，竟然比第一版低！
 我们还是先把这一个版本的git branch搞干净，之后再看看如何优化性能吧
+
+## 正式推出version2
+
+```powershell
+├── .github
+│   └── workflows
+│       └── ci.yml
+├── bench
+│   ├── CMakeLists.txt
+│   ├── bench_engine.cpp
+│   ├── workloads.cpp
+│   └── workloads.h
+├── data
+│   └── test.csv
+├── docs
+│   ├── cmake.md
+│   ├── order-book-cancel-modify.md
+│   ├── requirements.md
+│   ├── todo.md
+│   └── version1-learning-guide.md
+├── include
+│   ├── debug.h
+│   ├── loader.h
+│   ├── orderbook.h
+│   └── struct.h
+├── scripts
+│   └── run_tests.ps1
+├── src
+│   ├── loader.cpp
+│   └── orderbook.cpp
+├── test
+│   ├── e2e
+│   │   ├── cases
+│   │   └── test_engine.cpp
+│   └── unit
+│       ├── cases
+│       ├── test_input.cpp
+│       ├── test_orderbook_cancel.cpp
+│       ├── test_orderbook_modify.cpp
+│       └── test_orderbook_submit.cpp
+├── .gitattributes
+├── .gitignore
+├── AGENT.md
+├── CMakeLists.txt
+├── README.md
+└── main.cpp
+```

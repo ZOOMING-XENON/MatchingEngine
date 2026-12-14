@@ -1,4 +1,7 @@
 #include "orderbook.h"
+#include "debug.h"
+
+#include <cstdlib>
 
 
 bool precheck_FOK(ORDER order,ORDER_BOOK& Maker){
@@ -38,6 +41,10 @@ bool precheck_FOK(ORDER order,ORDER_BOOK& Maker){
 
 
 SUBMIT_RESULT OrderBook::submit(ORDER order){
+    if (location.find(order.order_id) != location.end()) {
+        return SUBMIT_RESULT::NOT_MATCHED;
+    }
+
     //Maker 理解为被动成交方，Taker 理解为主动成交方
     ORDER_BOOK& Taker = order.direction == DIRECTION::Ask ? ASK : BID;
     ORDER_BOOK& Maker = order.direction == DIRECTION::Ask ? BID : ASK;
@@ -74,12 +81,22 @@ SUBMIT_RESULT OrderBook::submit(ORDER order){
                 case TYPE::FOK :
                     MYCOUT<<"FOK cancel"<<std::endl;
                     break;
-                case TYPE::GTC :
+                case TYPE::GTC : {
                     MYCOUT<<"GTC add to Taker"<<std::endl;
-                    auto pos = Taker.add(order);
-                    if(pos==std::nullopt) MYCOUT<<"GTC error"<<std::endl;
-                    else this->location.emplace(order.order_id,*pos);//*pos 解的是 optional 这一层
+                    auto entry = location.try_emplace(order.order_id).first;
+                    try {
+                        if (const auto pos = Taker.add(order)) {
+                            entry->second = *pos;
+                            break;
+                        }
+                    } catch (...) {
+                        location.erase(entry);
+                        throw;
+                    }
+                    location.erase(entry);
+                    MYCOUT<<"GTC error"<<std::endl;
                     break;
+                }
             }
             return order.quantity==initial_quantity?SUBMIT_RESULT::NOT_MATCHED : SUBMIT_RESULT::PARTLY_MATCHED;
 

@@ -1,18 +1,18 @@
-#include <iostream>
-#include <cstdint>
-#include <vector>
-
 #include "loader.h"
-//我们记录的价格单位是0.01元，例如100.01元，记录为10001
+#include "orderbook.h"
 
+#include <exception>
+#include <iostream>
 
-//存放全局数据
-ORDER_BOOK ASK;
-ORDER_BOOK BID;
-
-
-int main(){
-    load("data/test.csv", ASK,DIRECTION::Ask);
+int main() {
+    try {
+        OrderBook book;
+        for (const auto& order : read_orders("data/test.csv")) {
+            book.submit(order);
+        }
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
     return 0;
 }
-   

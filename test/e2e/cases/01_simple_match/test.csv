@@ -5,7 +5,7 @@ OrderId,Price,Quantity,Direction
 10,99.98,100,Bid
 12,99.98,200,Ask
 3,100.01,101,Ask
-3,99.98,30,Bid
+3-bid,99.98,30,Bid
 13,99.95,141,Ask
 14,100.18,53,Ask
 15,99.76,16,Bid

@@ -1,6 +1,5 @@
 #pragma once
 #include<cstdint>
-#include<vector>
 #include<string>
 #include<list>
 #include<map>
@@ -17,9 +16,7 @@ enum class TYPE{GTC,IOC,FOK};
 enum class SUBMIT_RESULT{FULLY_MATCHED,PARTLY_MATCHED,NOT_MATCHED};
 enum class CANCEL_RESULT{CANCEL_SUCCESS, CANCEL_FAIL};
 enum class MODIFY_RESULT{CANCEL, NOT_FIND, STAY_ORDER, MOVE_TO_TAIL, SUBMIT_AGAIN, NOT_ALLOWED,UNCHANGED,ERROR};
-//enum class ADD_RESULT{ADD_SUCCESS, ADD_FAIL};
 enum class TRADE_RESULT{TRADE_SUCCESS,TRADE_FAIL};
-enum class DELETE_CHOICE{DELETE,NOT_DELETE};
 
 
 struct PriceCompare {
@@ -53,9 +50,6 @@ private:
     std::map<Price,PRICE_LEVEL,PriceCompare> level_list; //重点学习这里的PriceCompare比较器构造以及下方的构造函数传参！
 public:
     explicit ORDER_BOOK(DIRECTION side = DIRECTION::Ask):direction(side),level_list(PriceCompare{side}){}
-    void set_direction(DIRECTION side){
-        direction = side;
-    }
     auto& levels_mutable() {
         return level_list;
     }
