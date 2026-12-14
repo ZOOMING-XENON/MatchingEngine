@@ -1,6 +1,8 @@
 add_executable(bench_engine
     bench_engine.cpp
     workloads.cpp
+    ${PROJECT_SOURCE_DIR}/src/orderbook.cpp
 )
-
-target_link_libraries(bench_engine PRIVATE engine benchmark::benchmark_main)
+target_include_directories(bench_engine PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_compile_definitions(bench_engine PRIVATE ENABLE_COUT=0)
+target_link_libraries(bench_engine PRIVATE benchmark::benchmark_main)

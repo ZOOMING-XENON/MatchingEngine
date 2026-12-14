@@ -58,15 +58,6 @@ build CMakeFiles/engine.dir/src/loader.cpp.obj: CXX_COMPILER__engine_unscanned_R
   OBJECT_FILE_DIR = CMakeFiles\engine.dir\src
   TARGET_SUPPORT_DIR = CMakeFiles\engine.dir
 
-build CMakeFiles/engine.dir/src/matcher.cpp.obj: CXX_COMPILER__engine_unscanned_Release E$:/MatchingEngine/src/matcher.cpp || cmake_object_order_depends_target_engine
-  CONFIG = Release
-  DEP_FILE = CMakeFiles\engine.dir\src\matcher.cpp.obj.d
-  FLAGS = -O3 -DNDEBUG -std=c++17
-  INCLUDES = -IE:/MatchingEngine/include
-  OBJECT_DIR = CMakeFiles\engine.dir
-  OBJECT_FILE_DIR = CMakeFiles\engine.dir\src
-  TARGET_SUPPORT_DIR = CMakeFiles\engine.dir
-
 build CMakeFiles/engine.dir/src/utils.cpp.obj: CXX_COMPILER__engine_unscanned_Release E$:/MatchingEngine/src/utils.cpp || cmake_object_order_depends_target_engine
   CONFIG = Release
   DEP_FILE = CMakeFiles\engine.dir\src\utils.cpp.obj.d
@@ -103,6 +94,15 @@ build CMakeFiles/engine.dir/src/cancel.cpp.obj: CXX_COMPILER__engine_unscanned_R
   OBJECT_FILE_DIR = CMakeFiles\engine.dir\src
   TARGET_SUPPORT_DIR = CMakeFiles\engine.dir
 
+build CMakeFiles/engine.dir/src/orderbook.cpp.obj: CXX_COMPILER__engine_unscanned_Release E$:/MatchingEngine/src/orderbook.cpp || cmake_object_order_depends_target_engine
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\engine.dir\src\orderbook.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\engine.dir
+  OBJECT_FILE_DIR = CMakeFiles\engine.dir\src
+  TARGET_SUPPORT_DIR = CMakeFiles\engine.dir
+
 
 # =============================================================================
 # Link build statements for STATIC_LIBRARY target engine
@@ -111,7 +111,7 @@ build CMakeFiles/engine.dir/src/cancel.cpp.obj: CXX_COMPILER__engine_unscanned_R
 #############################################
 # Link the static library libengine.a
 
-build libengine.a: CXX_STATIC_LIBRARY_LINKER__engine_Release CMakeFiles/engine.dir/src/loader.cpp.obj CMakeFiles/engine.dir/src/matcher.cpp.obj CMakeFiles/engine.dir/src/utils.cpp.obj CMakeFiles/engine.dir/src/submit.cpp.obj CMakeFiles/engine.dir/src/add.cpp.obj CMakeFiles/engine.dir/src/cancel.cpp.obj
+build libengine.a: CXX_STATIC_LIBRARY_LINKER__engine_Release CMakeFiles/engine.dir/src/loader.cpp.obj CMakeFiles/engine.dir/src/utils.cpp.obj CMakeFiles/engine.dir/src/submit.cpp.obj CMakeFiles/engine.dir/src/add.cpp.obj CMakeFiles/engine.dir/src/cancel.cpp.obj CMakeFiles/engine.dir/src/orderbook.cpp.obj
   CONFIG = Release
   LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
   OBJECT_DIR = CMakeFiles\engine.dir
@@ -158,6 +158,147 @@ build matching_engine.exe: CXX_EXECUTABLE_LINKER__matching_engine_Release CMakeF
   TARGET_IMPLIB = libmatching_engine.dll.a
   TARGET_PDB = matching_engine.exe.dbg
   TARGET_SUPPORT_DIR = CMakeFiles\matching_engine.dir
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_orderbook_submit
+
+
+#############################################
+# Order-only phony target for test_orderbook_submit
+
+build cmake_object_order_depends_target_test_orderbook_submit: phony || .
+
+build CMakeFiles/test_orderbook_submit.dir/test/unit/test_orderbook_submit.cpp.obj: CXX_COMPILER__test_orderbook_submit_unscanned_Release E$:/MatchingEngine/test/unit/test_orderbook_submit.cpp || cmake_object_order_depends_target_test_orderbook_submit
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_submit.dir\test\unit\test_orderbook_submit.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_submit.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_submit.dir\test\unit
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_submit.dir
+
+build CMakeFiles/test_orderbook_submit.dir/src/orderbook.cpp.obj: CXX_COMPILER__test_orderbook_submit_unscanned_Release E$:/MatchingEngine/src/orderbook.cpp || cmake_object_order_depends_target_test_orderbook_submit
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_submit.dir\src\orderbook.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_submit.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_submit.dir\src
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_submit.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_orderbook_submit
+
+
+#############################################
+# Link the executable test_orderbook_submit.exe
+
+build test_orderbook_submit.exe: CXX_EXECUTABLE_LINKER__test_orderbook_submit_Release CMakeFiles/test_orderbook_submit.dir/test/unit/test_orderbook_submit.cpp.obj CMakeFiles/test_orderbook_submit.dir/src/orderbook.cpp.obj
+  CONFIG = Release
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
+  OBJECT_DIR = CMakeFiles\test_orderbook_submit.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_FILE = test_orderbook_submit.exe
+  TARGET_IMPLIB = libtest_orderbook_submit.dll.a
+  TARGET_PDB = test_orderbook_submit.exe.dbg
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_submit.dir
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_orderbook_cancel
+
+
+#############################################
+# Order-only phony target for test_orderbook_cancel
+
+build cmake_object_order_depends_target_test_orderbook_cancel: phony || .
+
+build CMakeFiles/test_orderbook_cancel.dir/test/unit/test_orderbook_cancel.cpp.obj: CXX_COMPILER__test_orderbook_cancel_unscanned_Release E$:/MatchingEngine/test/unit/test_orderbook_cancel.cpp || cmake_object_order_depends_target_test_orderbook_cancel
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_cancel.dir\test\unit\test_orderbook_cancel.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_cancel.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_cancel.dir\test\unit
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_cancel.dir
+
+build CMakeFiles/test_orderbook_cancel.dir/src/orderbook.cpp.obj: CXX_COMPILER__test_orderbook_cancel_unscanned_Release E$:/MatchingEngine/src/orderbook.cpp || cmake_object_order_depends_target_test_orderbook_cancel
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_cancel.dir\src\orderbook.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_cancel.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_cancel.dir\src
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_cancel.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_orderbook_cancel
+
+
+#############################################
+# Link the executable test_orderbook_cancel.exe
+
+build test_orderbook_cancel.exe: CXX_EXECUTABLE_LINKER__test_orderbook_cancel_Release CMakeFiles/test_orderbook_cancel.dir/test/unit/test_orderbook_cancel.cpp.obj CMakeFiles/test_orderbook_cancel.dir/src/orderbook.cpp.obj
+  CONFIG = Release
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
+  OBJECT_DIR = CMakeFiles\test_orderbook_cancel.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_FILE = test_orderbook_cancel.exe
+  TARGET_IMPLIB = libtest_orderbook_cancel.dll.a
+  TARGET_PDB = test_orderbook_cancel.exe.dbg
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_cancel.dir
+
+# =============================================================================
+# Object build statements for EXECUTABLE target test_orderbook_modify
+
+
+#############################################
+# Order-only phony target for test_orderbook_modify
+
+build cmake_object_order_depends_target_test_orderbook_modify: phony || .
+
+build CMakeFiles/test_orderbook_modify.dir/test/unit/test_orderbook_modify.cpp.obj: CXX_COMPILER__test_orderbook_modify_unscanned_Release E$:/MatchingEngine/test/unit/test_orderbook_modify.cpp || cmake_object_order_depends_target_test_orderbook_modify
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_modify.dir\test\unit\test_orderbook_modify.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_modify.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_modify.dir\test\unit
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_modify.dir
+
+build CMakeFiles/test_orderbook_modify.dir/src/orderbook.cpp.obj: CXX_COMPILER__test_orderbook_modify_unscanned_Release E$:/MatchingEngine/src/orderbook.cpp || cmake_object_order_depends_target_test_orderbook_modify
+  CONFIG = Release
+  DEP_FILE = CMakeFiles\test_orderbook_modify.dir\src\orderbook.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include
+  OBJECT_DIR = CMakeFiles\test_orderbook_modify.dir
+  OBJECT_FILE_DIR = CMakeFiles\test_orderbook_modify.dir\src
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_modify.dir
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target test_orderbook_modify
+
+
+#############################################
+# Link the executable test_orderbook_modify.exe
+
+build test_orderbook_modify.exe: CXX_EXECUTABLE_LINKER__test_orderbook_modify_Release CMakeFiles/test_orderbook_modify.dir/test/unit/test_orderbook_modify.cpp.obj CMakeFiles/test_orderbook_modify.dir/src/orderbook.cpp.obj
+  CONFIG = Release
+  FLAGS = -O3 -DNDEBUG
+  LINK_LIBRARIES = -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
+  OBJECT_DIR = CMakeFiles\test_orderbook_modify.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_FILE = test_orderbook_modify.exe
+  TARGET_IMPLIB = libtest_orderbook_modify.dll.a
+  TARGET_PDB = test_orderbook_modify.exe.dbg
+  TARGET_SUPPORT_DIR = CMakeFiles\test_orderbook_modify.dir
 
 # =============================================================================
 # Object build statements for EXECUTABLE target test_input
@@ -899,11 +1040,11 @@ build benchmark/src/install/strip: phony benchmark/src/CMakeFiles/install/strip.
 #############################################
 # Order-only phony target for bench_engine
 
-build cmake_object_order_depends_target_bench_engine: phony || cmake_object_order_depends_target_benchmark cmake_object_order_depends_target_benchmark_main cmake_object_order_depends_target_engine
+build cmake_object_order_depends_target_bench_engine: phony || cmake_object_order_depends_target_benchmark cmake_object_order_depends_target_benchmark_main
 
 build bench/CMakeFiles/bench_engine.dir/bench_engine.cpp.obj: CXX_COMPILER__bench_engine_unscanned_Release E$:/MatchingEngine/bench/bench_engine.cpp || cmake_object_order_depends_target_bench_engine
   CONFIG = Release
-  DEFINES = -DBENCHMARK_STATIC_DEFINE
+  DEFINES = -DBENCHMARK_STATIC_DEFINE -DENABLE_COUT=0
   DEP_FILE = bench\CMakeFiles\bench_engine.dir\bench_engine.cpp.obj.d
   FLAGS = -O3 -DNDEBUG -std=c++17
   INCLUDES = -IE:/MatchingEngine/include -IE:/MatchingEngine/benchmark/include
@@ -913,12 +1054,22 @@ build bench/CMakeFiles/bench_engine.dir/bench_engine.cpp.obj: CXX_COMPILER__benc
 
 build bench/CMakeFiles/bench_engine.dir/workloads.cpp.obj: CXX_COMPILER__bench_engine_unscanned_Release E$:/MatchingEngine/bench/workloads.cpp || cmake_object_order_depends_target_bench_engine
   CONFIG = Release
-  DEFINES = -DBENCHMARK_STATIC_DEFINE
+  DEFINES = -DBENCHMARK_STATIC_DEFINE -DENABLE_COUT=0
   DEP_FILE = bench\CMakeFiles\bench_engine.dir\workloads.cpp.obj.d
   FLAGS = -O3 -DNDEBUG -std=c++17
   INCLUDES = -IE:/MatchingEngine/include -IE:/MatchingEngine/benchmark/include
   OBJECT_DIR = bench\CMakeFiles\bench_engine.dir
   OBJECT_FILE_DIR = bench\CMakeFiles\bench_engine.dir
+  TARGET_SUPPORT_DIR = bench\CMakeFiles\bench_engine.dir
+
+build bench/CMakeFiles/bench_engine.dir/__/src/orderbook.cpp.obj: CXX_COMPILER__bench_engine_unscanned_Release E$:/MatchingEngine/src/orderbook.cpp || cmake_object_order_depends_target_bench_engine
+  CONFIG = Release
+  DEFINES = -DBENCHMARK_STATIC_DEFINE -DENABLE_COUT=0
+  DEP_FILE = bench\CMakeFiles\bench_engine.dir\__\src\orderbook.cpp.obj.d
+  FLAGS = -O3 -DNDEBUG -std=c++17
+  INCLUDES = -IE:/MatchingEngine/include -IE:/MatchingEngine/benchmark/include
+  OBJECT_DIR = bench\CMakeFiles\bench_engine.dir
+  OBJECT_FILE_DIR = bench\CMakeFiles\bench_engine.dir\__\src
   TARGET_SUPPORT_DIR = bench\CMakeFiles\bench_engine.dir
 
 
@@ -929,10 +1080,10 @@ build bench/CMakeFiles/bench_engine.dir/workloads.cpp.obj: CXX_COMPILER__bench_e
 #############################################
 # Link the executable bench\bench_engine.exe
 
-build bench/bench_engine.exe: CXX_EXECUTABLE_LINKER__bench_engine_Release bench/CMakeFiles/bench_engine.dir/bench_engine.cpp.obj bench/CMakeFiles/bench_engine.dir/workloads.cpp.obj | libengine.a benchmark/src/libbenchmark_main.a benchmark/src/libbenchmark.a || benchmark/src/libbenchmark.a benchmark/src/libbenchmark_main.a libengine.a
+build bench/bench_engine.exe: CXX_EXECUTABLE_LINKER__bench_engine_Release bench/CMakeFiles/bench_engine.dir/bench_engine.cpp.obj bench/CMakeFiles/bench_engine.dir/workloads.cpp.obj bench/CMakeFiles/bench_engine.dir/__/src/orderbook.cpp.obj | benchmark/src/libbenchmark_main.a benchmark/src/libbenchmark.a || benchmark/src/libbenchmark.a benchmark/src/libbenchmark_main.a
   CONFIG = Release
   FLAGS = -O3 -DNDEBUG
-  LINK_LIBRARIES = libengine.a  benchmark/src/libbenchmark_main.a  benchmark/src/libbenchmark.a  -lshlwapi  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
+  LINK_LIBRARIES = benchmark/src/libbenchmark_main.a  benchmark/src/libbenchmark.a  -lshlwapi  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32
   OBJECT_DIR = bench\CMakeFiles\bench_engine.dir
   POST_BUILD = cd .
   PRE_LINK = cd .
@@ -1047,6 +1198,12 @@ build test_engine: phony test_engine.exe
 
 build test_input: phony test_input.exe
 
+build test_orderbook_cancel: phony test_orderbook_cancel.exe
+
+build test_orderbook_modify: phony test_orderbook_modify.exe
+
+build test_orderbook_submit: phony test_orderbook_submit.exe
+
 build test_submit: phony test_submit.exe
 
 # =============================================================================
@@ -1057,7 +1214,7 @@ build test_submit: phony test_submit.exe
 #############################################
 # Folder: E:/MatchingEngine/build-bench
 
-build all: phony libengine.a matching_engine.exe test_input.exe test_submit.exe test_GTC.exe test_FOK.exe test_engine.exe test_cancel.exe benchmark/all bench/all
+build all: phony libengine.a matching_engine.exe test_orderbook_submit.exe test_orderbook_cancel.exe test_orderbook_modify.exe test_input.exe test_submit.exe test_GTC.exe test_FOK.exe test_engine.exe test_cancel.exe benchmark/all bench/all
 
 # =============================================================================
 

@@ -487,3 +487,96 @@ Total Test time (real) =   0.03 sec
 要注意的是，编写这些操作的时候需要注意，要维护PRICE_LEVEL.level_total_quantity,以及整个book的location映射
 
 这个懒了，测试文件 test\unit\test_orderbook_modify.cpp 是让G老师编写的，因为之前自己写了submit和cancel的test，已经比较了解了。
+
+```powershell
+cmake -S . -B build
+cmake --build build --target test_orderbook_modify
+ctest --test-dir build -R '^test_orderbook_modify$' --output-on-failure --no-tests=error
+```
+最后测试通过
+
+```powershell
+(base) PS E:\MatchingEngine> ctest --test-dir build -R '^test_orderbook_modify$' --output-on-failure --no-tests=error
+Test project E:/MatchingEngine/build
+    Start 3: test_orderbook_modify
+1/1 Test #3: test_orderbook_modify ............   Passed    0.03 sec
+100% tests passed out of 1
+Total Test time (real) =   0.04 sec
+```
+
+## 3. 性能测试
+
+### 步骤规划
+重构整个项目，删除原有实现，调整接口
+1. bench\bench_engine.cpp 里面的接口调整
+2. bench\workloads.cpp 里面的接口调整
+3. 运行一遍benchmark和gprof ，记得include debug.h 并且关掉ENABLE_COUT的开关
+4. 分析运行优化比例
+5. 将旧实现的代码移除
+6. 再次测试全部ctest和全部benchmark看是否报错
+7. 修改.github\workflows\ci.yml 持续集成自动验证脚本
+8. 保存这个分支为version2，并且push
+
+
+### 修改bench代码接口
+重新编译
+```cmake
+cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DMATCHING_ENGINE_BUILD_BENCHMARKS=ON
+cmake --build build-bench --target bench_engine
+.\build-bench\bench\bench_engine.exe --benchmark_report_aggregates_only=true
+```
+最后一行省略 --benchmark_filter，就会跑全部 9 个用例。每个用例在代码里已配置重复 5 次。如果只想先检查用例能否跑通，把最后一行的参数换成 --benchmark_dry_run=true。
+
+结果：
+```powershell
+(base) PS E:\MatchingEngine> .\build-bench\bench\bench_engine.exe --benchmark_report_aggregates_only=true                       
+2026-12-14T17:01:47+08:00
+Running E:\MatchingEngine\build-bench\bench\bench_engine.exe
+Run on (24 X 3686 MHz CPU s)
+CPU Caches:
+  L1 Data 48 KiB (x24)
+  L1 Instruction 64 KiB (x24)
+  L2 Unified 3072 KiB (x24)
+  L3 Unified 36864 KiB (x1)
+-----------------------------------------------------------------------------------------------------------------------------------
+Benchmark                                                                         Time             CPU   Iterations UserCounters...
+-----------------------------------------------------------------------------------------------------------------------------------
+BM_CrossMatchFromScratch/iterations:30/repeats:5/real_time_mean              255731 ns       312500 ns            5 items_per_second=15.6594M/s orders_per_batch=4k time_per_order=63.9327ns
+BM_CrossMatchFromScratch/iterations:30/repeats:5/real_time_median            255207 ns       520833 ns            5 items_per_second=15.6736M/s orders_per_batch=4k time_per_order=63.8017ns
+BM_CrossMatchFromScratch/iterations:30/repeats:5/real_time_stddev              9723 ns       285272 ns            5 items_per_second=588.904k/s orders_per_batch=0 time_per_order=2.43071ns
+BM_CrossMatchFromScratch/iterations:30/repeats:5/real_time_cv                  3.80 %         91.29 %             5 items_per_second=3.76% orders_per_batch=0.00% time_per_order=3.80%
+BM_PureSubmit/repeats:5/real_time_mean                                       101165 ns        96358 ns            5 items_per_second=19.7699M/s orders_per_batch=2k time_per_order=50.5824ns
+BM_PureSubmit/repeats:5/real_time_median                                     101397 ns        98184 ns            5 items_per_second=19.7244M/s orders_per_batch=2k time_per_order=50.6987ns
+BM_PureSubmit/repeats:5/real_time_stddev                                        350 ns         9331 ns            5 items_per_second=68.4778k/s orders_per_batch=0 time_per_order=174.969ps
+BM_PureSubmit/repeats:5/real_time_cv                                           0.35 %          9.68 %             5 items_per_second=0.35% orders_per_batch=0.00% time_per_order=0.35%
+BM_FullMatch/GTC/iterations:30/repeats:5/real_time_mean                       73976 ns       104167 ns            5 items_per_second=27.0377M/s orders_per_batch=2k time_per_order=36.988ns
+BM_FullMatch/GTC/iterations:30/repeats:5/real_time_median                     73850 ns        0.000 ns            5 items_per_second=27.0819M/s orders_per_batch=2k time_per_order=36.925ns
+BM_FullMatch/GTC/iterations:30/repeats:5/real_time_stddev                       696 ns       232924 ns            5 items_per_second=253.823k/s orders_per_batch=0 time_per_order=347.841ps
+BM_FullMatch/GTC/iterations:30/repeats:5/real_time_cv                          0.94 %        223.61 %             5 items_per_second=0.94% orders_per_batch=0.00% time_per_order=0.94%
+BM_FullMatch/IOC/iterations:30/repeats:5/real_time_mean                       74357 ns        0.000 ns            5 items_per_second=26.9024M/s orders_per_batch=2k time_per_order=37.1783ns
+BM_FullMatch/IOC/iterations:30/repeats:5/real_time_median                     73973 ns        0.000 ns            5 items_per_second=27.0368M/s orders_per_batch=2k time_per_order=36.9867ns
+BM_FullMatch/IOC/iterations:30/repeats:5/real_time_stddev                      1136 ns        0.000 ns            5 items_per_second=409.796k/s orders_per_batch=0 time_per_order=568.216ps
+BM_FullMatch/IOC/iterations:30/repeats:5/real_time_cv                          1.53 %          0.00 %             5 items_per_second=1.52% orders_per_batch=0.00% time_per_order=1.53%
+BM_FullMatch/FOK_ExactLiquidity/iterations:30/repeats:5/real_time_mean      3255547 ns      3229167 ns            5 items_per_second=614.345k/s orders_per_batch=2k time_per_order=1.62777us
+BM_FullMatch/FOK_ExactLiquidity/iterations:30/repeats:5/real_time_median    3257933 ns      3645833 ns            5 items_per_second=613.886k/s orders_per_batch=2k time_per_order=1.62897us
+BM_FullMatch/FOK_ExactLiquidity/iterations:30/repeats:5/real_time_stddev      13939 ns       570544 ns            5 items_per_second=2.62639k/s orders_per_batch=0 time_per_order=6.96941ns
+BM_FullMatch/FOK_ExactLiquidity/iterations:30/repeats:5/real_time_cv           0.43 %         17.67 %             5 items_per_second=0.43% orders_per_batch=0.00% time_per_order=0.43%
+BM_FullMatch/FOK_ExtraLiquidity/iterations:30/repeats:5/real_time_mean      3306949 ns      3229167 ns            5 items_per_second=604.788k/s orders_per_batch=2k time_per_order=1.65347us
+BM_FullMatch/FOK_ExtraLiquidity/iterations:30/repeats:5/real_time_median    3306173 ns      3125000 ns            5 items_per_second=604.929k/s orders_per_batch=2k time_per_order=1.65309us
+BM_FullMatch/FOK_ExtraLiquidity/iterations:30/repeats:5/real_time_stddev       5308 ns       232924 ns            5 items_per_second=970.596/s orders_per_batch=0 time_per_order=2.65391ns
+BM_FullMatch/FOK_ExtraLiquidity/iterations:30/repeats:5/real_time_cv           0.16 %          7.21 %             5 items_per_second=0.16% orders_per_batch=0.00% time_per_order=0.16%
+BM_NoLiquidity/IOC/repeats:5/real_time_mean                                   44171 ns        44114 ns            5 items_per_second=45.2857M/s orders_per_batch=2k time_per_order=22.0853ns
+BM_NoLiquidity/IOC/repeats:5/real_time_median                                 44108 ns        43521 ns            5 items_per_second=45.3428M/s orders_per_batch=2k time_per_order=22.0542ns
+BM_NoLiquidity/IOC/repeats:5/real_time_stddev                                   603 ns          885 ns            5 items_per_second=621.586k/s orders_per_batch=0 time_per_order=301.723ps
+BM_NoLiquidity/IOC/repeats:5/real_time_cv                                      1.37 %          2.01 %             5 items_per_second=1.37% orders_per_batch=0.00% time_per_order=1.37%
+BM_NoLiquidity/FOK/repeats:5/real_time_mean                                   85537 ns        85437 ns            5 items_per_second=23.382M/s orders_per_batch=2k time_per_order=42.7685ns
+BM_NoLiquidity/FOK/repeats:5/real_time_median                                 85497 ns        84667 ns            5 items_per_second=23.3926M/s orders_per_batch=2k time_per_order=42.7486ns
+BM_NoLiquidity/FOK/repeats:5/real_time_stddev                                   355 ns         1054 ns            5 items_per_second=96.9457k/s orders_per_batch=0 time_per_order=177.463ps
+BM_NoLiquidity/FOK/repeats:5/real_time_cv                                      0.41 %          1.23 %             5 items_per_second=0.41% orders_per_batch=0.00% time_per_order=0.41%
+BM_Cancel/iterations:30/repeats:5/real_time_mean                              80112 ns       104167 ns            5 items_per_second=24.9998M/s orders_per_batch=2k time_per_order=40.056ns
+BM_Cancel/iterations:30/repeats:5/real_time_median                            79230 ns        0.000 ns            5 items_per_second=25.243M/s orders_per_batch=2k time_per_order=39.615ns
+BM_Cancel/iterations:30/repeats:5/real_time_stddev                             3390 ns       232924 ns            5 items_per_second=1.02708M/s orders_per_batch=0 time_per_order=1.69478ns
+BM_Cancel/iterations:30/repeats:5/real_time_cv                                 4.23 %        223.61 %             5 items_per_second=4.11% orders_per_batch=0.00% time_per_order=4.23%
+```
+虽然但是，竟然比第一版低！
+我们还是先把这一个版本的git branch搞干净，之后再看看如何优化性能吧

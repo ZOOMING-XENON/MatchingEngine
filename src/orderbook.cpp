@@ -85,7 +85,7 @@ SUBMIT_RESULT OrderBook::submit(ORDER order){
 
         }
         // 若存在可交易订单
-        PRICE_LEVEL tradable_level = maker_levels.begin()->second;
+        const PRICE_LEVEL& tradable_level = maker_levels.begin()->second;
         Quantity best_maker_q = tradable_level.order_list.front().quantity;
         const OrderID maker_id = tradable_level.order_list.front().order_id;
         if(best_maker_q==order.quantity){

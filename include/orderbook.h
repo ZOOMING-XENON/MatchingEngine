@@ -13,9 +13,10 @@ public:
     const auto& levels(DIRECTION side) const {
         return (side == DIRECTION::Ask ? ASK : BID).levels();
     }// 方便取出level_list
-    
     const PRICE_LEVEL NOT_VALID_LEVEL{-1,{}};
-    
+    const auto& sub_book(DIRECTION side) const {
+        return (side == DIRECTION::Ask ? ASK : BID);
+    }
     OrderBook() = default;//构造函数，后续可重载拓展
 private:
     ORDER_BOOK ASK{DIRECTION::Ask};

@@ -1,13 +1,15 @@
-﻿#include <benchmark/benchmark.h>
+﻿#pragma once
+#include <benchmark/benchmark.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
-
-#include "cancel.h"
-#include "submit.h"
+#include "orderbook.h"
+#include "struct.h"
 #include "workloads.h"
+#include <initializer_list>
+#include <stdexcept>
 
 namespace { //这个用法叫做匿名命名空间，其中的函数只有这个cpp可以使用，链接时不会和其他文件同名函数冲突，功能类似static
 
@@ -23,20 +25,23 @@ constexpr int batches_with_removals = 30;
  * itoration是每次执行重复的次数
  */
 
-void clear_book(ORDER_BOOK& book) {//每次清空
-    for (auto* level : book.price_level) {
-        for (auto* order : level->order_list) {
-            delete order;
+void clear_book(OrderBook& book) {
+    for (const auto side : {DIRECTION::Ask, DIRECTION::Bid}) {
+        const auto& levels = book.levels(side);
+
+        while (!levels.empty()) {
+            const OrderID id = levels.begin()->second.order_list.front().order_id;
+            if (book.cancel(id) != CANCEL_RESULT::CANCEL_SUCCESS) {
+                throw std::logic_error("Failed to clear order " + id);
+            }
         }
-        delete level;
     }
-    book.price_level.clear();
 }
 // 统计剩余的order数量
 std::size_t resting_orders(const ORDER_BOOK& book) {
     std::size_t count = 0;
-    for (const auto* level : book.price_level) {
-        count += level->order_list.size();
+    for (const auto level : book.levels()) {
+        count += level.second.order_list.size();
     }
     return count;
 }
@@ -63,16 +68,14 @@ void BM_CrossMatchFromScratch(benchmark::State& state) {
         return;
     }
 
-    ORDER_BOOK ask{DIRECTION::Ask, {}};
-    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    OrderBook book;
     for (auto _ : state) {
         for (std::size_t i = 0; i < asks.size(); ++i) {
-            submit(asks[i], ask, bid);
-            submit(bids[i], ask, bid);
+            book.submit(asks[i]);
+            book.submit(bids[i]);
         }
         state.PauseTiming(); //这个清空操作不应该记时间
-        clear_book(ask);
-        clear_book(bid);
+        clear_book(book);
         state.ResumeTiming();
     }
     report(state, asks.size() + bids.size());//优化报告内容，这个state结构体应该就是benchmark的大脑核心
@@ -81,17 +84,17 @@ void BM_CrossMatchFromScratch(benchmark::State& state) {
 void BM_PureSubmit(benchmark::State& state) {
     std::mt19937 rng{SEED};
     const auto orders = make_ask_orders(price_groups, orders_per_group, rng);
-    ORDER_BOOK ask{DIRECTION::Ask, {}};
-    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    OrderBook book;
+    const ORDER_BOOK& ask = book.sub_book(DIRECTION::Ask);
+    const ORDER_BOOK& bid = book.sub_book(DIRECTION::Bid);
 
     for (auto _ : state) {
         for (const auto& order : orders) {
-            submit(order, ask, bid);
+            book.submit(order);
         }
         state.PauseTiming();//校验是不是所有submit都成功，有无没有挂上的
-        const bool all_resting = resting_orders(ask) == orders.size() && bid.price_level.empty();
-        clear_book(ask);
-        clear_book(bid);
+        const bool all_resting = resting_orders(ask) == orders.size() && bid.levels().empty();
+        clear_book(book);
         if (!all_resting) {
             state.SkipWithError("Expected all GTC orders to rest on the ask book");
             return;
@@ -119,30 +122,29 @@ void BM_FullMatch(benchmark::State& state, TYPE type, bool extra_liquidity) {
         asks.insert(asks.begin(), ORDER{"extra-ask", TYPE::GTC, asks.front().price,
                                        1, DIRECTION::Ask});
     }
-
-    ORDER_BOOK ask{DIRECTION::Ask, {}};
-    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    OrderBook book;
+    const ORDER_BOOK& ask = book.sub_book(DIRECTION::Ask);
+    const ORDER_BOOK& bid = book.sub_book(DIRECTION::Bid);
     for (auto _ : state) {
         state.PauseTiming();
         for (const auto& order : asks) {
-            submit(order, ask, bid);
+            book.submit(order);
         }
         state.ResumeTiming();
 
         for (const auto& order : bids) {
-            submit(order, ask, bid);
+            book.submit(order);
         }
 
         state.PauseTiming();
         // 新增的检验逻辑
         const bool expected_ask = extra_liquidity
-            ? ask.price_level.size() == 1 &&
-                  ask.price_level.front()->order_list.size() == 1 &&
-                  ask.price_level.front()->order_list.front()->quantity == 1
-            : ask.price_level.empty();
-        const bool matched = expected_ask && bid.price_level.empty();
-        clear_book(ask);
-        clear_book(bid);
+            ? ask.levels().size() == 1 &&
+                  ask.levels().begin()->second.order_list.size() == 1 &&
+                  ask.levels().begin()->second.order_list.front().quantity == 1
+            : ask.levels().empty();
+        const bool matched = expected_ask && bid.levels().empty();
+        clear_book(book);
         if (!matched) {
             state.SkipWithError("Unexpected resting liquidity after the matching batch");
             return;
@@ -156,16 +158,17 @@ void BM_NoLiquidity(benchmark::State& state, TYPE type) {
     std::mt19937 rng{SEED};//主要用来测试FOK和IOC逻辑是否正确
     const auto orders = make_general_orders(price_groups, orders_per_group,
                                             DIRECTION::Bid, type, "no-liquidity", rng);
-    ORDER_BOOK ask{DIRECTION::Ask, {}};
-    ORDER_BOOK bid{DIRECTION::Bid, {}};
+
+    OrderBook book;
+    const ORDER_BOOK& ask = book.sub_book(DIRECTION::Ask);
+    const ORDER_BOOK& bid = book.sub_book(DIRECTION::Bid);
     for (auto _ : state) {
         for (const auto& order : orders) {
-            submit(order, ask, bid);
+            book.submit(order);
         }
         state.PauseTiming();
-        if (!ask.price_level.empty() || !bid.price_level.empty()) {
-            clear_book(ask);
-            clear_book(bid);
+        if (!ask.levels().empty() || !bid.levels().empty()) {
+            clear_book(book);
             state.SkipWithError("Expected no resting orders without liquidity");
             return;
         }
@@ -177,24 +180,24 @@ void BM_NoLiquidity(benchmark::State& state, TYPE type) {
 void BM_Cancel(benchmark::State& state) {
     std::mt19937 rng{SEED};
     auto orders = make_ask_orders(price_groups, orders_per_group, rng);
-    ORDER_BOOK ask{DIRECTION::Ask, {}};
-    ORDER_BOOK bid{DIRECTION::Bid, {}};
+    OrderBook book;
+    const ORDER_BOOK& ask = book.sub_book(DIRECTION::Ask);
+    const ORDER_BOOK& bid = book.sub_book(DIRECTION::Bid);
 
     for (auto _ : state) {
         state.PauseTiming();
         for (const auto& order : orders) {
-            submit(order, ask, bid);
+            book.submit(order);
         }
         state.ResumeTiming();
 
         for (auto& order : orders) {
-            _cancel(order, ask, bid);
+            book.cancel(order.order_id);
         }
 
         state.PauseTiming();
-        if (!ask.price_level.empty() || !bid.price_level.empty()) {
-            clear_book(ask);
-            clear_book(bid);
+        if (!ask.levels().empty() || !bid.levels().empty()) {
+            clear_book(book);
             state.SkipWithError("Expected all seeded orders to be canceled");
             return;
         }

@@ -353,6 +353,9 @@ CXXFEATURECHECK_DEBUG:BOOL=OFF
 //Git command line client
 GIT_EXECUTABLE:FILEPATH=C:/Program Files/Git/cmd/git.exe
 
+//Build MatchingEngine benchmarks
+MATCHING_ENGINE_BUILD_BENCHMARKS:BOOL=ON
+
 //Value Computed by CMake
 MatchingEngine_BINARY_DIR:STATIC=E:/MatchingEngine/build-bench
 
