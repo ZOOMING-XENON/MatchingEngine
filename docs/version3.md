@@ -6,7 +6,9 @@
 
 # Version 3 多线程撮合练习
 
-> GPT Generation · 实现指导、练习片段和验证命令
+> GPT Generation · 实现指导、练习片段和实测结果
+
+四簿并行基准已实现在 [`bench/bench_engine.cpp`](../bench/bench_engine.cpp)。本页保留循序渐进的练习步骤，实测数据见[性能结果](#性能结果)。
 
 ## 先选对并行的单位
 
@@ -115,10 +117,10 @@ if ($LASTEXITCODE -eq 0) { .\build\v3-guide-check\thread_pool_smoke.exe }
 ### 第一步：先写四簿串行对照
 
 1. 在 [`bench/bench_engine.cpp`](../bench/bench_engine.cpp) 的匿名命名空间内自己新增 `BM_MultiBookFokExact(benchmark::State& state)`。添加 `<array>`、`<future>`、`<memory>` 和 `"ThreadPool.hpp"`，在新增代码块前加 `// GPT Generation`。
-2. 参照同文件的 `BM_FullMatch`，用 `SEED`、`price_groups`、`orders_per_group` 和 `make_ask_orders` 生成卖单，按价格做 `std::stable_sort`。为每笔卖单生成一笔同价、同数量的 FOK 买单，并加 `match-` 前缀区分买卖 ID。把这段构造逻辑放在 `for (auto _ : state)` 之前。
+2. 参照同文件的 `BM_FullMatch`，用 `SEED`、`price_groups`、`orders_per_group` 和 `make_ask_orders` 生成卖单，按价格做 `std::stable_sort`。为每笔卖单生成一笔同价、同数量的 FOK 买单，并加 `match-` 前缀区分买卖 ID。实现在 `make_full_match_workload` 中共用这段逻辑，在 `for (auto _ : state)` 之前生成订单样本。
 3. 声明 `constexpr std::size_t book_count = 4` 和 `std::array<OrderBook, book_count> books`。自己写一个 `submit_bids(OrderBook& book, const std::vector<ORDER>& bids)`，返回 `std::size_t`。它按顺序遍历 `bids`、调用 `book.submit(bid)`，逐笔数出返回 `SUBMIT_RESULT::FULLY_MATCHED` 的订单。
 4. 循环的每一轮测一个批次。先 `state.PauseTiming()`，给四本簿都挂上卖单，再 `state.ResumeTiming()`。串行路径让主线程按下标调用四次 `submit_bids`，记录每一本簿的全成数。用 `std::array<std::size_t, book_count> filled{}` 存结果。
-5. 撮合完成后再次暂停计时。逐本检查 `filled[i] == bids.size()`，并检查 `books[i].levels(DIRECTION::Ask)` 和 `books[i].levels(DIRECTION::Bid)` 都为空。遇到错误时调用 `state.SkipWithError(...)`，消息中带上簿的下标，然后 `return`。成功时沿用 `clear_book` 做轮末清理（这个场景下簿已经空了），再恢复计时。
+5. 撮合完成后再次暂停计时。逐本检查 `filled[i] == bids.size()`，并检查 `books[i].levels(DIRECTION::Ask)` 和 `books[i].levels(DIRECTION::Bid)` 都为空。遇到错误时调用 `state.SkipWithError(...)`，消息中带上簿的下标，然后 `return`。验证成功意味着四本簿已经为空，可以恢复计时并在下一轮重新挂卖单。
 6. 循环正常结束后调用 `report(state, book_count * bids.size())`。当前每本簿计时处理 `20 × 100 = 2000` 笔，一轮共 `8000` 笔。挂卖单是准备工作。
 
 ### 第二步：加线程池路径
@@ -139,7 +141,7 @@ if ($LASTEXITCODE -eq 0) { .\build\v3-guide-check\thread_pool_smoke.exe }
    }
    ```
 
-3. 处理失败路径。在线程池路径外用 `try/catch (const std::exception& error)` 包住入队和取结果，失败时用 `state.SkipWithError(error.what())` 结束当前用例并立即返回。此时可能还有任务没取结果，让池析构并 `join`；上一步的声明顺序会让 `books` 和 `bids` 活到那之后。成功路径等所有 `get()` 返回后，主线程才进入第一步的验收和清理。
+3. 处理失败路径。用 `try/catch (const std::exception& error)` 包住池的构造和计时循环，失败时用 `state.SkipWithError(error.what())` 结束当前用例并立即返回。此时可能还有任务没取结果，池的析构函数会 `join` 工作线程。上一步的声明顺序保证执行中的任务始终能访问 `books` 和 `bids`。成功路径等所有 `get()` 返回后，主线程才进入第一步的验收。
 4. 在文件底部注册。可以先只注册 `Arg(0)` 跑通第一步，然后补齐另外三档。
 
    ```cpp
@@ -151,11 +153,11 @@ if ($LASTEXITCODE -eq 0) { .\build\v3-guide-check\thread_pool_smoke.exe }
 
 5. 自己走一遍一轮的顺序。主线程暂停计时并挂卖单 → 恢复计时 → 提交四个任务 → 等待四份结果 → 暂停计时并检查盘口 → 恢复计时进入下一轮。在线程池路径中，入队、工作线程调度和 `get()` 等待都在计时内。`UseRealTime()` 用实际经过的时间统计整个批次。工作线程数由你的池决定，benchmark 的 `Threads(...)` 会让 Google Benchmark 另起线程同时运行基准函数，这里只需 `Arg(...)`。
 
-如果编译报无法找到 `ThreadPool.hpp`，先检查 include 拼写和当前构建目标。现有 `bench/CMakeLists.txt` 已把 `include` 加进搜索路径。若换工具链后链接器报告缺少线程库符号，可以在 `bench/CMakeLists.txt` 中用 `find_package(Threads REQUIRED)` 查找线程依赖，并给 `bench_engine` 的 `target_link_libraries` 加上 `Threads::Threads`。
+[`bench/CMakeLists.txt`](../bench/CMakeLists.txt) 已把 `include` 加进搜索路径，通过 `find_package(Threads REQUIRED)` 查找当前工具链的线程支持，并给 `bench_engine` 链接 `Threads::Threads`。
 
 ## 在 Windows 终端编译和验证
 
-在 `E:\MatchingEngine` 仓库根目录打开 PowerShell。下面使用项目环境已有的 Ninja 和 GNU C++ 工具链，`build/v3-guide-check` 是这次练习的构建目录。先运行这组命令得到基线，自己加入测试后再运行一次。配置命令生成构建文件，构建命令编译项目，CTest 检查原有五项功能测试。
+在 `E:\MatchingEngine` 仓库根目录打开 PowerShell。下面使用项目环境已有的 Ninja 和 GNU C++ 工具链，`build/v3-guide-check` 是这次的构建目录。配置命令生成构建文件，构建命令编译项目，CTest 检查原有五项功能测试。
 
 ```powershell
 cmake -S . -B build/v3-guide-check -G Ninja -DCMAKE_BUILD_TYPE=Release -DMATCHING_ENGINE_BUILD_BENCHMARKS=ON
@@ -165,11 +167,11 @@ ctest --test-dir build/v3-guide-check --output-on-failure --no-tests=error
 .\build\v3-guide-check\bench\bench_engine.exe --benchmark_filter='^BM_FullMatch/FOK_ExactLiquidity/' --benchmark_dry_run=true
 ```
 
-写好 `BM_MultiBookFokExact` 后，用下面的命令检查新增用例和运行性能比较。
+用下面的命令检查 `BM_MultiBookFokExact` 和运行性能比较。正式运行会交错执行各档的重复测量，并把汇总结果写入 `build/v3-guide-check/bench/version3.json`。
 
 ```powershell
 .\build\v3-guide-check\bench\bench_engine.exe --benchmark_filter='^BM_MultiBookFokExact/' --benchmark_dry_run=true
-.\build\v3-guide-check\bench\bench_engine.exe --benchmark_filter='^BM_MultiBookFokExact/' --benchmark_report_aggregates_only=true
+.\build\v3-guide-check\bench\bench_engine.exe --benchmark_filter='^BM_MultiBookFokExact/' --benchmark_enable_random_interleaving=true --benchmark_report_aggregates_only=true --benchmark_out=build/v3-guide-check/bench/version3.json --benchmark_out_format=json
 ```
 
 - 快速检查应列出 `/0/`、`/1/`、`/2/`、`/4/` 四行。每行执行一轮，每本簿都应全成且为空，每轮应报告 `orders_per_batch=8k`。直接检查输出中有没有 `ERROR OCCURRED`。可以临时把第一笔 FOK 买单的价格调到所有卖价以下，确认各档能报错，再恢复原价格。
@@ -178,11 +180,23 @@ ctest --test-dir build/v3-guide-check --output-on-failure --no-tests=error
 
 ## 本次改动和验证记录
 
-| 文件 | 本次操作或你的练习入口 |
+| 文件 | 本次操作 |
 | --- | --- |
-| [`docs/version3.md`](version3.md) | 本次增补并行设计、线程池源码讲解、练习步骤和可运行的命令。 |
-| [`bench/bench_engine.cpp`](../bench/bench_engine.cpp) | 你的实现入口。在现有基准旁新增共享批处理函数、四簿基准和注册配置。 |
-| [`include/ThreadPool.hpp`](../include/ThreadPool.hpp) | 练习直接使用 `ThreadPool` 和现有 `enques` 接口。 |
-| [`include/orderbook.h`](../include/orderbook.h) 和 [`src/orderbook.cpp`](../src/orderbook.cpp) | 阅读现有 `OrderBook` 的状态和撮合实现。练习通过 `submit`、`levels` 和 `clear_book` 使用这些现有行为。 |
+| [`bench/bench_engine.cpp`](../bench/bench_engine.cpp) | 提取原有全成负载生成逻辑供两个基准共用。新增 `BM_MultiBookFokExact` 和四档注册，通过 `ThreadPool::enques` 分配任务，并逐簿核对全成数和盘口。 |
+| [`bench/CMakeLists.txt`](../bench/CMakeLists.txt) | 为 `bench_engine` 声明线程库依赖。 |
+| [`docs/version3.md`](version3.md) | 记录并行设计、线程池源码讲解、构建运行命令和实测结果。 |
 
-已在 Windows 的 Release 构建中验证线程池示例能得到 `42 7`，原有 CTest 五项通过，原有九个 benchmark 均通过 dry run。四簿基准是你的实现练习，新增用例的正确性和性能请按上面的流程验收。
+Windows Release 构建通过。线程池示例输出 `42 7`，原有 CTest 五项和全部 13 个 benchmark 的 dry run 通过，其中四个新用例均按每批 8000 笔报告。
+
+## 性能结果
+
+Windows、Intel Core Ultra 7 270K Plus、GNU C++ 16.2、Release。四档都撮合四本独立的订单簿，每批 8000 笔 FOK 买单，每次测量 30 批，共重复 5 次。表中时间为每批墙钟耗时的中位数，含任务入队和等待完成。挂卖单、线程池构造和盘口验收在计时区间外。
+
+| 模式 | 每批耗时中位数 | 吞吐量 | 相对主线程串行 |
+| --- | ---: | ---: | ---: |
+| 主线程串行 | 493.35 µs | 16.22 百万笔/秒 | 1.00× |
+| 线程池 1 个工作线程 | 537.19 µs | 14.89 百万笔/秒 | 0.92× |
+| 线程池 2 个工作线程 | 362.25 µs | 22.08 百万笔/秒 | 1.36× |
+| 线程池 4 个工作线程 | 340.18 µs | 23.52 百万笔/秒 | 1.45× |
+
+本次测试中，4 个工作线程把一批订单的耗时从 493.35 µs 降到 340.18 µs，**耗时减少 31.05%，吞吐量提高约 45.0%**。1 个工作线程仍需依次处理四个任务，并承担排队和唤醒开销，每批耗时比主线程直接处理多 8.89%。

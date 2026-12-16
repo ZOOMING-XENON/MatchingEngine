@@ -11,6 +11,13 @@
 #include <initializer_list>
 #include <stdexcept>
 
+// GPT Generation
+#include <array>
+#include <exception>
+#include <future>
+#include <memory>
+#include "ThreadPool.hpp"
+
 namespace { //这个用法叫做匿名命名空间，其中的函数只有这个cpp可以使用，链接时不会和其他文件同名函数冲突，功能类似static
 
 constexpr int price_groups = 20;
@@ -104,20 +111,29 @@ void BM_PureSubmit(benchmark::State& state) {
     report(state, orders.size());
 }
 
-void BM_FullMatch(benchmark::State& state, TYPE type, bool extra_liquidity) {
+// GPT Generation
+struct FullMatchWorkload {
+    std::vector<ORDER> asks;
+    std::vector<ORDER> bids;
+};
+
+FullMatchWorkload make_full_match_workload(TYPE type) {
     std::mt19937 rng{SEED};
-    auto asks = make_ask_orders(price_groups, orders_per_group, rng);
+    FullMatchWorkload workload{make_ask_orders(price_groups, orders_per_group, rng), {}};
     // Bids consume the lowest ask first and preserve FIFO at each price.
-    std::stable_sort(asks.begin(), asks.end(), [](const ORDER& left, const ORDER& right) {
+    std::stable_sort(workload.asks.begin(), workload.asks.end(), [](const ORDER& left, const ORDER& right) {
         return left.price < right.price;
     });
-    std::vector<ORDER> bids;
-    bids.reserve(asks.size());
-    for (const auto& order : asks) {
-        bids.push_back({"match-" + order.order_id, type, order.price,
-                        order.quantity, DIRECTION::Bid});
+    workload.bids.reserve(workload.asks.size());
+    for (const auto& order : workload.asks) {
+        workload.bids.push_back({"match-" + order.order_id, type, order.price,
+                                 order.quantity, DIRECTION::Bid});
     }
+    return workload;
+}
 
+void BM_FullMatch(benchmark::State& state, TYPE type, bool extra_liquidity) {
+    auto [asks, bids] = make_full_match_workload(type);
     if (extra_liquidity) {
         asks.insert(asks.begin(), ORDER{"extra-ask", TYPE::GTC, asks.front().price,
                                        1, DIRECTION::Ask});
@@ -153,6 +169,76 @@ void BM_FullMatch(benchmark::State& state, TYPE type, bool extra_liquidity) {
     }
     report(state, bids.size());
 }
+
+// GPT Generation
+std::size_t submit_bids(OrderBook& book, const std::vector<ORDER>& bids) {
+    std::size_t filled = 0;
+    for (const auto& bid : bids) {
+        if (book.submit(bid) == SUBMIT_RESULT::FULLY_MATCHED) {
+            ++filled;
+        }
+    }
+    return filled;
+}
+
+void BM_MultiBookFokExact(benchmark::State& state) {
+    constexpr std::size_t book_count = 4;
+    const auto workload = make_full_match_workload(TYPE::FOK);
+    const auto& bids = workload.bids;
+    std::array<OrderBook, book_count> books;
+    // Destroy the pool before the books and orders it may still be using.
+    std::unique_ptr<ThreadPool> pool;
+
+    try {
+        if (const auto workers = state.range(0); workers > 0) {
+            pool = std::make_unique<ThreadPool>(static_cast<int>(workers));
+        }
+
+        for (auto _ : state) {
+            state.PauseTiming();
+            for (auto& book : books) {
+                for (const auto& ask : workload.asks) {
+                    book.submit(ask);
+                }
+            }
+            state.ResumeTiming();
+
+            std::array<std::size_t, book_count> filled{};
+            if (pool) {
+                std::array<std::future<std::size_t>, book_count> pending;
+                for (std::size_t i = 0; i < book_count; ++i) {
+                    pending[i] = pool->enques([i, &books, &bids] {
+                        return submit_bids(books[i], bids);
+                    });
+                }
+                for (std::size_t i = 0; i < book_count; ++i) {
+                    filled[i] = pending[i].get();
+                }
+            } else {
+                for (std::size_t i = 0; i < book_count; ++i) {
+                    filled[i] = submit_bids(books[i], bids);
+                }
+            }
+
+            state.PauseTiming();
+            for (std::size_t i = 0; i < book_count; ++i) {
+                if (filled[i] != bids.size() || !books[i].levels(DIRECTION::Ask).empty() ||
+                    !books[i].levels(DIRECTION::Bid).empty()) {
+                    state.SkipWithError("Expected all FOK bids to fill and book " +
+                                        std::to_string(i) + " to be empty");
+                    return;
+                }
+            }
+            state.ResumeTiming();
+        }
+    } catch (const std::exception& error) {
+        state.SkipWithError(error.what());
+        return;
+    }
+
+    report(state, book_count * bids.size());
+}
+
 //订单簿为空时，IOC 和 FOK 买单的处理速度。这里“无流动性”具体指卖方簿里没有任何可供成交的订单
 void BM_NoLiquidity(benchmark::State& state, TYPE type) {
     std::mt19937 rng{SEED};//主要用来测试FOK和IOC逻辑是否正确
@@ -216,6 +302,10 @@ BENCHMARK_CAPTURE(BM_FullMatch, IOC, TYPE::IOC, false)
 BENCHMARK_CAPTURE(BM_FullMatch, FOK_ExactLiquidity, TYPE::FOK, false)
     ->Iterations(batches_with_removals)->UseRealTime()->Repetitions(repetitions);
 BENCHMARK_CAPTURE(BM_FullMatch, FOK_ExtraLiquidity, TYPE::FOK, true)
+    ->Iterations(batches_with_removals)->UseRealTime()->Repetitions(repetitions);
+// GPT Generation
+BENCHMARK(BM_MultiBookFokExact)
+    ->Arg(0)->Arg(1)->Arg(2)->Arg(4)
     ->Iterations(batches_with_removals)->UseRealTime()->Repetitions(repetitions);
 BENCHMARK_CAPTURE(BM_NoLiquidity, IOC, TYPE::IOC)->UseRealTime()->Repetitions(repetitions);
 BENCHMARK_CAPTURE(BM_NoLiquidity, FOK, TYPE::FOK)->UseRealTime()->Repetitions(repetitions);
