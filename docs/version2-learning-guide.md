@@ -33,16 +33,29 @@ ctest --test-dir build/v2-perf --output-on-failure --no-tests=error
 
 在 Linux 或支持 `perf` 的 WSL 里编译带符号版本。Windows 和 Linux 分别保存自己的 baseline。先用 `perf stat` 看整段执行的计数，再用调用栈把热点归到撮合、分配、索引或 benchmark 清场。`perf` 会采样整个进程，`PauseTiming()` 区间也可能出现在报告里。
 
+先在仓库根目录构建 benchmark。Ubuntu 26.04 的 WSL 缺少工具时，可以用 `sudo apt install build-essential cmake ninja-build linux-perf` 安装。
+
 ```bash
 cmake -S . -B build/v2-profile -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMATCHING_ENGINE_BUILD_BENCHMARKS=ON
 cmake --build build/v2-profile --target bench_engine
-perf stat -- ./build/v2-profile/bench/bench_engine --benchmark_filter=BM_FullMatch/FOK_ExactLiquidity
-perf record --call-graph dwarf -o build/v2-profile/fok.perf.data -- \
-  ./build/v2-profile/bench/bench_engine --benchmark_filter=BM_FullMatch/FOK_ExactLiquidity
-perf report --stdio -i build/v2-profile/fok.perf.data
 ```
 
-如果采样太少，可以在专用 profiling 构建里临时增大固定迭代数。当前几个撮合用例显式设置了 `Iterations(30)`，对这些用例增大 `--benchmark_min_time` 也会沿用固定迭代配置。正式 A/B 用原来的 Release 配置重新测。WSL 如果无法采样所需事件，就在支持这些事件的 Linux 环境中采集热点。[perf record 手册](https://man7.org/linux/man-pages/man1/perf-record.1.html) · [Google Benchmark 迭代设置](https://google.github.io/benchmark/user_guide.html#result-comparison)
+WSL 可用软件事件完成这次热点定位。若默认事件报 `cpu_atom` 或 `cpu/cycles` 错误，显式选择计数事件，并用 `cpu-clock:u` 采集用户态调用栈。仓库位于 `/mnt/e` 等 Windows 挂载盘时，先把采样文件写入 WSL 的 `/tmp`，再复制回构建目录。
+
+```bash
+perf stat -e task-clock,context-switches,page-faults -- \
+  ./build/v2-profile/bench/bench_engine --benchmark_filter=BM_FullMatch/FOK_ExactLiquidity
+
+profile_dir=$(mktemp -d /tmp/matchingengine-fok.XXXXXX) &&
+perf record --user-callchains -e cpu-clock:u --call-graph dwarf -o "$profile_dir/fok.perf.data" -- \
+  ./build/v2-profile/bench/bench_engine --benchmark_filter=BM_FullMatch/FOK_ExactLiquidity &&
+DEBUGINFOD_URLS= perf report --stdio -i "$profile_dir/fok.perf.data" > build/v2-profile/fok.perf.txt &&
+cp "$profile_dir/fok.perf.data" build/v2-profile/fok.perf.data
+```
+
+打开 `build/v2-profile/fok.perf.txt`，沿 `OrderBook::submit` 到 `precheck_FOK` 查看调用栈。`Children` 是包含下游调用的样本占比，`Self` 是直接落在函数自身的样本占比。需要统计 CPU 周期等硬件事件时，在支持所需事件的 Linux 环境中采集。
+
+如果采样太少，可以在专用 profiling 构建里临时增大固定迭代数。当前几个撮合用例显式设置了 `Iterations(30)`，对这些用例增大 `--benchmark_min_time` 也会沿用固定迭代配置。正式 A/B 用原来的 Release 配置重新测。[perf record 手册](https://man7.org/linux/man-pages/man1/perf-record.1.html) · [Google Benchmark 迭代设置](https://google.github.io/benchmark/user_guide.html#result-comparison)
 
 ### 1.3 第一项实验只改 FOK 的档位读取
 

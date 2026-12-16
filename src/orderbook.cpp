@@ -13,7 +13,7 @@ bool precheck_FOK(ORDER order,ORDER_BOOK& Maker){
         Quantity sum = Quantity(0);
         auto it = levels.begin();
         for(;it!=levels.end();it++){
-            PRICE_LEVEL level = it->second;
+            const PRICE_LEVEL& level = it->second;
             if(level.price<p) break;
             else sum+=level.level_total_quantity;
             if(sum>=order.quantity) return true;//剪枝
@@ -24,7 +24,7 @@ bool precheck_FOK(ORDER order,ORDER_BOOK& Maker){
         Quantity sum = Quantity(0);
         auto it = levels.begin();
         for(;it!=levels.end();it++){
-            PRICE_LEVEL level = it->second;
+            const PRICE_LEVEL& level = it->second;
             if(level.price>p) break;
             else sum+=level.level_total_quantity;
             if(sum>=order.quantity) return true;
